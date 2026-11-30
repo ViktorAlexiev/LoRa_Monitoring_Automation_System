@@ -12,7 +12,7 @@
 
   Радио: SX1262 по SPI (библиотеката RadioLib, виж agro_radio).
 */
-// UART0 (43/44) е на J215; SPI CS (14, 47, 48, 35), UART1 (6/7, J216) и G1..G8 не се ползват пряко от фърмуера.
+// Логовете са по USB, UART0 (43/44) е на J215; SPI CS (14, 47, 48, 35), UART1 (6/7, J216) и G1..G8 не се ползват пряко от фърмуера.
 
 #include "driver/spi_master.h"
 
@@ -83,19 +83,12 @@
 #define BATT_LOW_SLEEP_S       600    // дълбок сън между проверките при ниска батерия (10 минути)
 #define BATT_LOW_SLEEP_US      ((uint64_t)BATT_LOW_SLEEP_S * UINT64_C(1000000))
 
-// Кои GPIO на ESP32-S3 може да ползва потребителят за консуматори (валидира се в config стъпката):
-//   0..21 и 35..48 съществуват; 22..25 ги няма; 26..32 са SPI flash; 33/34 не са изведени на модула;
-//   35..37 са свободни само на модул БЕЗ octal PSRAM (не R8); 19/20 са USB D-/D+; 43/44 са UART0 (J215, конзола).
-// Заети от самата платка (радио и захранване) също не се дават. Ако платката е различна, промени условието.
+// GPIO, които може да се зададат за консуматор (реле): САМО изходите G1..G8 на платката (J211-J214, J217-J220).
+// Всичко друго (радио, I2C, SPI CS, UART, захранване, USB, strapping, flash) се отхвърля. Същият списък е и в
+// uploader-а (validation.py, ESP32_RELAY_PINS) - при промяна на платката се сменят и двата.
 static inline bool board_gpio_usable(int32_t pin) {
-  if (pin < 0 || pin > 48) return false;
-  if (pin >= 22 && pin <= 34) return false;
-  if (pin == 19 || pin == 20) return false;
-  if (pin == 43 || pin == 44) return false;
-  if (pin == LORA_SCK || pin == LORA_MISO || pin == LORA_MOSI) return false;
-  if (pin == LORA_NSS || pin == LORA_RST || pin == LORA_BUSY || pin == LORA_DIO1) return false;
-  if (pin == BATT_ADC_GPIO || pin == BATT_DIV_EN_GPIO || pin == IFACE_PWR_EN_GPIO) return false;
-  return true;
+  return pin == 1 || pin == 2 || pin == 4 || pin == 5       // G1..G4
+      || pin == 41 || pin == 42 || pin == 36 || pin == 37;  // G5..G8
 }
 
 #endif

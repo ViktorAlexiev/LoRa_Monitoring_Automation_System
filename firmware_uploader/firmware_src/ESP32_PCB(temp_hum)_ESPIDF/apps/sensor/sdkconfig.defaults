@@ -6,3 +6,5 @@ CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 # sensor: Wi-Fi не се ползва; дълбокият сън е в кода (power_deep_sleep_us)
 # без Task Watchdog (по желание на заданието): иначе IDF го пуска по подразбиране (5 s, само предупреждение)
 CONFIG_ESP_TASK_WDT_INIT=n
+# конзолата (ESP_LOG, printf и настройките) е през вградения USB (GPIO19/20), не през UART0
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

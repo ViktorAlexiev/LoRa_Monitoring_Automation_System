@@ -8,7 +8,8 @@ MAX_CONSUMERS = 10
 ID_PATTERN = re.compile(r'^[A-Z]+[0-9]+$')
 PIN_NUMERIC_PATTERN = re.compile(r'^[0-9]{1,2}$')
 PIN_LETTER_PATTERN = re.compile(r'^[A-Z][0-9]$')
-ESP32_MAX_GPIO = 39
+# релейните изходи G1..G8 на ESP32 платката; същият списък е board_gpio_usable във фърмуера (board_pins.h)
+ESP32_RELAY_PINS = (1, 2, 4, 5, 41, 42, 36, 37)
 
 
 def validate_module_id(value):
@@ -37,9 +38,9 @@ def validate_pin(value, reserved_pins=None, esp32=False):
     if len(value) > 2:
         return False, "Pin може да е макс 2 символа"
     if esp32:
-        # ESP32: пиновете са GPIO номера 0..39 (без аналогови имена от типа A3)
-        if not PIN_NUMERIC_PATTERN.match(value) or int(value) > ESP32_MAX_GPIO:
-            return False, f"Pin: GPIO номер на ESP32 (число 0-{ESP32_MAX_GPIO})"
+        # ESP32 PCB: консуматорите са само на релейните изходи, GPIO номера (без имена от типа A3)
+        if not PIN_NUMERIC_PATTERN.match(value) or int(value) not in ESP32_RELAY_PINS:
+            return False, "Pin: само релейните изходи G1..G8 (GPIO 1, 2, 4, 5, 41, 42, 36, 37)"
     elif not (PIN_NUMERIC_PATTERN.match(value) or PIN_LETTER_PATTERN.match(value)):
         return False, "Pin: число (макс 2 цифри) или главна буква + число (напр. A3)"
     if reserved_pins and value in reserved_pins:

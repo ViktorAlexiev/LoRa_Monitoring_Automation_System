@@ -350,18 +350,17 @@ class TestLanes(unittest.TestCase):
 
 
 class TestPinEsp32(unittest.TestCase):
-    """ESP32 PCB: пиновете са GPIO номера 0..39, без аналогови имена (A3)."""
+    """ESP32 PCB: консуматорите са само на релейните изходи G1..G8."""
 
-    def test_gpio_number_ok(self):
-        for pin in ("0", "5", "25", "39"):
+    def test_relay_outputs_ok(self):
+        for pin in ("1", "2", "4", "5", "41", "42", "36", "37"):
             ok, msg = v.validate_pin(pin, esp32=True)
             self.assertTrue(ok, f"{pin}: {msg}")
 
-    def test_above_39_rejected(self):
-        ok, msg = v.validate_pin("40", esp32=True)
-        self.assertFalse(ok)
-        ok, msg = v.validate_pin("99", esp32=True)
-        self.assertFalse(ok)
+    def test_other_pins_rejected(self):
+        for pin in ("0", "3", "8", "15", "19", "21", "38", "40", "43", "44", "48", "99"):
+            ok, msg = v.validate_pin(pin, esp32=True)
+            self.assertFalse(ok, pin)
 
     def test_letter_pin_rejected_on_esp32(self):
         ok, msg = v.validate_pin("A3", esp32=True)
@@ -370,11 +369,11 @@ class TestPinEsp32(unittest.TestCase):
         self.assertTrue(v.validate_pin("A3")[0])
 
     def test_reserved_pin_rejected_on_esp32(self):
-        ok, msg = v.validate_pin("18", reserved_pins={"18"}, esp32=True)
+        ok, msg = v.validate_pin("4", reserved_pins={"4"}, esp32=True)
         self.assertFalse(ok)
 
     def test_consumers_list_esp32(self):
-        cons = [{"id": "V01", "pin": "25"}, {"id": "P01", "pin": "26"}]
+        cons = [{"id": "V01", "pin": "4"}, {"id": "P01", "pin": "5"}]
         row_errors, general = v.validate_consumers_detailed(cons, esp32=True)
         self.assertEqual(row_errors, {})
         self.assertEqual(general, [])

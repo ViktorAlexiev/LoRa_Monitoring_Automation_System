@@ -13,3 +13,5 @@
 13: `CONFIG_ESP_TASK_WDT_PANIC=y`: при изтичане предизвиква паника и рестарт.
 14: коментар: прекъсването на DIO1 е в IRAM (EspHal на RadioLib инсталира GPIO службата с `ESP_INTR_FLAG_IRAM`): `gpio_intr_disable()` от ISR трябва да е в IRAM ([[iram]]).
 15: `CONFIG_GPIO_CTRL_FUNC_IN_IRAM=y`: GPIO функциите са в IRAM.
+16: коментар: конзолата е през вградения USB.
+17: `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`: `ESP_LOG`, `printf` и четенето на настройките минават през USB (GPIO19/20), а не през UART0.

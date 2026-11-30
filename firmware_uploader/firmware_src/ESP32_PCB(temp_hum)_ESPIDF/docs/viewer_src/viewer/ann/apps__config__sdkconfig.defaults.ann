@@ -7,3 +7,5 @@
 7: `CONFIG_MBEDTLS_CMAC_C=y`: включва CMAC.
 8: коментар: без Task Watchdog по желание на заданието.
 9: `CONFIG_ESP_TASK_WDT_INIT=n`: не стартира Task Watchdog ([[watchdog]]).
+10: коментар: конзолата е през вградения USB.
+11: `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`: `ESP_LOG`, `printf` и четенето на настройките минават през USB (GPIO19/20), а не през UART0.

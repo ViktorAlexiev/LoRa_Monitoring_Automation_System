@@ -809,7 +809,7 @@ class ExecutorFrame(ttk.Frame):
         if not bat_ok:
             self.bat_var.set(False)
         (self.bat_check.grid if bat_ok else self.bat_check.grid_remove)()
-        pin_rule = ("- Pin: GPIO номер на ESP32 (число 0-39), без резервираните от Settings\n" if esp32 else
+        pin_rule = ("- Pin: GPIO на релеен изход G1..G8: 1, 2, 4, 5, 41, 42, 36, 37\n" if esp32 else
                     "- Pin: макс 2 символа - число (макс 2 цифри) или главна буква + число (напр. A3)\n")
         self.rules_label.config(text=(
             "Правила:\n"
@@ -1373,8 +1373,8 @@ class SettingsFrame(ttk.Frame):
             anchor="w", padx=5, pady=(10, 0))
         self.reserved_esp32_var = tk.StringVar(value=self.app.cfg["reserved_pins"].get("pins_esp32", ""))
         ttk.Entry(self, textvariable=self.reserved_esp32_var, width=40).pack(anchor="w", padx=5, pady=5)
-        ttk.Label(self, text="Попълни според реалните пинове на платката (LoRa SPI/CS/RST/DIO0, I2C, flash пинове "
-                              "6-11, пинове само за вход 34-39). Не са зададени окончателно - виж board_pins.h.",
+        ttk.Label(self, text="Позволени са само релейните изходи G1..G8 (GPIO 1, 2, 4, 5, 41, 42, 36, 37). Тук може "
+                              "допълнително да се забранят някои от тях; обикновено полето е празно.",
                   foreground="#666666", wraplength=420, justify="left").pack(anchor="w", padx=5, pady=(0, 5))
 
         ttk.Label(self, text="LoRa честоти (MHz, без водещи нули - напр. 433, или 433.5 за междинна):",

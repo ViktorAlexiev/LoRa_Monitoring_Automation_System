@@ -6,3 +6,5 @@
 6: коментар: sensor не ползва Wi-Fi; дълбокият сън е в кода (`power_deep_sleep_us`).
 7: коментар: без Task Watchdog по желание на заданието: иначе IDF го пуска по подразбиране (5 s, само предупреждение).
 8: `CONFIG_ESP_TASK_WDT_INIT=n`: не стартира автоматично Task Watchdog ([[watchdog]]).
+9: коментар: конзолата е през вградения USB.
+10: `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`: `ESP_LOG`, `printf` и четенето на настройките минават през USB (GPIO19/20), а не през UART0.

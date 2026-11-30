@@ -10,3 +10,5 @@
 10: `CONFIG_GPIO_CTRL_FUNC_IN_IRAM=y`: GPIO функциите в IRAM, за ISR ([[iram]]).
 11: коментар: без Task Watchdog по желание на заданието.
 12: `CONFIG_ESP_TASK_WDT_INIT=n`: не стартира Task Watchdog ([[watchdog]]).
+13: коментар: конзолата е през вградения USB.
+14: `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`: `ESP_LOG`, `printf` и четенето на настройките минават през USB (GPIO19/20), а не през UART0.
