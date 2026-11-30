@@ -212,6 +212,12 @@ static bool restartRespManager() {
 void exec_low_battery_shutdown(const ExecConfig *cfg) {
   ESP_LOGW(TAG, "ниска батерия (под %" PRId32 " mV): консуматорите се изключват, дълбок сън за %" PRId32 " s", (int32_t)BATT_CUTOFF_MV, (int32_t)BATT_LOW_SLEEP_S);
   consumers_hold_for_deep_sleep(&cfg->consumers);   // консуматорите LOW и заключени за съня
+  RadioParams p;
+  p.freqHz = cfg->freqHz;
+  p.sf = cfg->sf;
+  p.bwHz = cfg->bwHz;
+  p.txPowerDbm = cfg->txPowerDbm;
+  radio_power_down(&p);                              // иначе радиото остава в приемане и тегли ~5 mA
   board_iface_power(false);                          // интерфейсите се изключват
   power_deep_sleep_us(BATT_LOW_SLEEP_US);            // заключва и двата ключа; при събуждане app_main пак мери батерията
 }

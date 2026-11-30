@@ -17,8 +17,11 @@ static EspHal s_hal(LORA_SCK, LORA_MISO, LORA_MOSI, LORA_SPI_HOST, LORA_SPI_HZ);
 static Module s_module(&s_hal, LORA_NSS, LORA_DIO1, LORA_RST, LORA_BUSY);
 SX1262 radio(&s_module);
 
+static bool s_radioReady = false;   // radio_setup е минал успешно в това пускане (RAM се нулира след дълбок сън)
+
 #ifdef AGRO_HOST_TEST
 void radio_ram_reset(void) {
+  s_radioReady = false;
   s_hal.~EspHal();
   new (&s_hal) EspHal(LORA_SCK, LORA_MISO, LORA_MOSI, LORA_SPI_HOST, LORA_SPI_HZ);
   s_module.~Module();
@@ -83,7 +86,18 @@ bool radio_setup(const RadioParams *p, int32_t maxTries) {
   if (!LORA_DIO2_AS_RF_SWITCH) radio.setDio2AsRfSwitch(false);       // begin() го включва; някои модули го нямат свързан към ключа
   ESP_LOGI(TAG, "SX1262: %" PRIu32 " Hz SF%" PRIu32 " BW%" PRIu32 " Hz CR4/%" PRIu32 " sync 0x%02" PRIX32 " %" PRId32 " dBm", p->freqHz, (uint32_t)cfg.spreadingFactor,
            (uint32_t)radioBw(), (uint32_t)cfg.codingRate, (uint32_t)cfg.syncWord, (int32_t)power);   // без %f: nano printf не печата float
+  s_radioReady = true;
   return true;
+}
+
+void radio_power_down(const RadioParams *p) {
+  // Радиото е отделен чип: дълбокият сън на ESP32 не го спира. Ако още не е инициализирано (проверката на батерията
+  // веднага след старт/събуждане), първо трябва radio_setup - един опит, за да не се върти при мъртъв чип.
+  if (!s_radioReady && !radio_setup(p, 1)) {
+    ESP_LOGW(TAG, "радиото не отговаря - не може да бъде приспано");
+    return;
+  }
+  if (radio.sleep(false) != RADIOLIB_ERR_NONE) ESP_LOGW(TAG, "радиото не заспа");
 }
 
 bool radio_set_frequency(uint32_t hz) {

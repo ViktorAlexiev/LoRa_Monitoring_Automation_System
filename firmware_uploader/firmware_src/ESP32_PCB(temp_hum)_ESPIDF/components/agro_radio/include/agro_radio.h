@@ -44,6 +44,10 @@ struct RadioParams {
 #define RADIO_BEGIN_RETRY_PAUSE_MS UINT32_C(200)
 bool radio_setup(const RadioParams *p, int32_t maxTries);
 
+// Приспива радиото (около 1 uA) преди дълбок сън на ESP32; работи и ако radio_setup още не е викан. След това
+// радиото се ползва пак само след ново radio_setup (при нас: след събуждането).
+void radio_power_down(const RadioParams *p);
+
 // Мощността се ограничава до максимума на модула (board_pins.h) - никоя настройка не може да го надвиши.
 int8_t radio_clamp_tx_power(int32_t dbm);
 

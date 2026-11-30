@@ -33,6 +33,7 @@ extern "C" void app_main(void) {
   // Ниска батерия: под BATT_CUTOFF_MV (до BATT_RESUME_MV) repeater-ът не стартира радиото, а заспива дълбоко
   if (s_cfg.hasBattery && board_battery_is_low(board_battery_mv())) {
     ESP_LOGW(TAG, "ниска батерия: дълбок сън за %" PRId32 " s", (int32_t)BATT_LOW_SLEEP_S);
+    rep_radio_power_down(&s_cfg);          // след включване на захранването радиото е в standby (~0.6 mA)
     power_deep_sleep_us(BATT_LOW_SLEEP_US);
   }
   hal_task_wdt_start(AGRO_TASK_WDT_TIMEOUT_MS);   // task watchdog (30 s); rep_rx го храни

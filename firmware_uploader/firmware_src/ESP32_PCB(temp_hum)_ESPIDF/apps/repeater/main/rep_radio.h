@@ -45,6 +45,7 @@ void rep_radio_reset(const RepConfig *cfg, QueueHandle_t fwdQ, SemaphoreHandle_t
 bool rep_radio_begin(void);                 // radio_setup (докато успее) + режим на приемане на RX честотата
 void rep_rx_service(void);                  // чете всички чакащи пакети -> dedup -> опашка; връща прекъсването
 void rep_enter_rx_mode(void);
+void rep_radio_power_down(const RepConfig *cfg);   // приспива радиото преди дълбок сън (ниска батерия)
 
 // Обработва един елемент от опашката (блокира в рамките на задачата fwd до предаването/отказа)
 void rep_fwd_process(const FwdItem &it);

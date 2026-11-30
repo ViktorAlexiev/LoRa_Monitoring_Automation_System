@@ -20,7 +20,7 @@ components/agro_cfg/cfg_parse.cpp|202|записва порта на MQTT (ка�
 components/agro_cfg/cfg_parse.cpp|203|записва MQTT потребителя под ключа `mquser`.
 components/agro_cfg/cfg_parse.cpp|204|записва MQTT паролата под ключа `mqpass`.
 components/agro_net/mqtt_link.cpp|144|ако клиентът не е създаден (`esp_mqtt_client_init` върна `nullptr`, обикновено няма памет) -> `return false`.
-apps/repeater/main/rep_radio.cpp|175|ако брояч `s_hbCounter.next(&ctr)` успее да върне следваща безопасна стойност (записът на тавана в NVS е минал) ...
+apps/repeater/main/rep_radio.cpp|187|ако брояч `s_hbCounter.next(&ctr)` успее да върне следваща безопасна стойност (записът на тавана в NVS е минал) ...
 apps/executor/main/exec_radio.cpp|116|ако автоматът върне `CH_WAIT` (още не е решено дали каналът е свободен) ...
 apps/gateway/main/gw_logic.cpp|122|ако брояч `nextCounter(&ctr)` е неуспешен (NVS не е записан), излиза без да изпраща: никога не излъчва с непотвърден nonce.
 apps/gateway/main/gw_logic.cpp|133|същата проверка на брояча: при неуспех не изпраща state request.
@@ -88,23 +88,23 @@ apps/executor/main/app_main.cpp|52|създава радио задачата (�
 apps/executor/main/app_main.cpp|53|При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]]. Консуматорите вече са изключени (безопасно състояние).
 apps/executor/main/app_main.cpp|57|създава `exec_cmd` (стек 3072 B, приоритет 5, ядро 1) и проверява резултата. Виж: [[task-create|Създаване на задача]].
 apps/executor/main/app_main.cpp|58|При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
-apps/repeater/main/app_main.cpp|42|Ако `xQueueCreate` не успее (или `xSemaphoreCreateMutex`; няма памет) връща `nullptr` ([[null-deref|nullptr]]) - без опашка/mutex системата не може да работи. При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
-apps/repeater/main/app_main.cpp|45|създава `rep_rx` (стек 4096 B, приоритет 6, ядро 1; аргумент и дръжка не се ползват) и проверява резултата (`pdPASS`). Виж: [[task-create|Създаване на задача]], [[rtos-priorities-project|Приоритетите в проекта]].
-apps/repeater/main/app_main.cpp|46|При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
-apps/repeater/main/app_main.cpp|48|същото за `rep_fwd` (стек 4096 B, приоритет 5, ядро 1): проверява резултата (`pdPASS`).
-apps/repeater/main/app_main.cpp|49|При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
+apps/repeater/main/app_main.cpp|43|Ако `xQueueCreate` не успее (или `xSemaphoreCreateMutex`; няма памет) връща `nullptr` ([[null-deref|nullptr]]) - без опашка/mutex системата не може да работи. При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
+apps/repeater/main/app_main.cpp|46|създава `rep_rx` (стек 4096 B, приоритет 6, ядро 1; аргумент и дръжка не се ползват) и проверява резултата (`pdPASS`). Виж: [[task-create|Създаване на задача]], [[rtos-priorities-project|Приоритетите в проекта]].
+apps/repeater/main/app_main.cpp|47|При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
+apps/repeater/main/app_main.cpp|49|същото за `rep_fwd` (стек 4096 B, приоритет 5, ядро 1): проверява резултата (`pdPASS`).
+apps/repeater/main/app_main.cpp|50|При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
 apps/executor_wifi/main/app_main.cpp|43|Ако `xQueueCreate` не успее (няма памет), връща `nullptr` ([[null-deref|nullptr]]) - без опашка системата не може да работи. При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
 apps/executor_wifi/main/app_main.cpp|45|създава `ew_exec` (стек 4096 B, приоритет 5, ядро 1) и проверява резултата (`pdPASS`). Виж: [[task-create|Създаване на задача]], [[rtos-priorities-project|Приоритетите в проекта]].
 apps/executor_wifi/main/app_main.cpp|46|При неуспех `hal_fatal_restart` логва, изчаква 2 s и рестартира (виж `hal.cpp`) - устройството не остава тихо без тази функция. Виж: [[error-handling|Обработка на грешки]].
 apps/executor_wifi/main/app_main.cpp|64|`mqtt_link_init(&mc)` връща `false` при неуспех (няма памет, таймерът не стартира); тогава рестарт. Виж: [[error-handling|Обработка на грешки]].
 apps/executor_wifi/main/app_main.cpp|65|`wifi_link_start(...)` връща `false` при ранна грешка; тогава рестарт - иначе устройството остава офлайн без 2-минутния надзор.
 apps/gateway/main/gw_radio.cpp|239|`hal_irq_attach(...)` закача прекъсването на DIO1 (виж [[irq-path-project|Пътят на прекъсването DIO1 в проекта]]). Връща `false`, ако пинът или услугата не се настроят; без прекъсване радиото не може да събуди задачата, затова при неуспех рестарт (`hal_fatal_restart`).
-apps/executor/main/exec_radio.cpp|415|`hal_irq_attach(...)` закача прекъсването на DIO1 (виж [[irq-path-project|Пътят на прекъсването DIO1 в проекта]]). Връща `false`, ако пинът или услугата не се настроят; без прекъсване радиото не може да събуди задачата, затова при неуспех рестарт (`hal_fatal_restart`).
-apps/repeater/main/rep_radio.cpp|216|`hal_irq_attach(...)` закача прекъсването на DIO1 (виж [[irq-path-project|Пътят на прекъсването DIO1 в проекта]]). Връща `false`, ако пинът или услугата не се настроят; без прекъсване радиото не може да събуди задачата, затова при неуспех рестарт (`hal_fatal_restart`).
-apps/repeater/main/rep_radio.cpp|226|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
-apps/repeater/main/rep_radio.cpp|239|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
+apps/executor/main/exec_radio.cpp|421|`hal_irq_attach(...)` закача прекъсването на DIO1 (виж [[irq-path-project|Пътят на прекъсването DIO1 в проекта]]). Връща `false`, ако пинът или услугата не се настроят; без прекъсване радиото не може да събуди задачата, затова при неуспех рестарт (`hal_fatal_restart`).
+apps/repeater/main/rep_radio.cpp|228|`hal_irq_attach(...)` закача прекъсването на DIO1 (виж [[irq-path-project|Пътят на прекъсването DIO1 в проекта]]). Връща `false`, ако пинът или услугата не се настроят; без прекъсване радиото не може да събуди задачата, затова при неуспех рестарт (`hal_fatal_restart`).
+apps/repeater/main/rep_radio.cpp|238|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
+apps/repeater/main/rep_radio.cpp|251|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
 apps/executor/main/exec_cmd.cpp|56|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
-apps/executor/main/exec_radio.cpp|430|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
+apps/executor/main/exec_radio.cpp|436|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
 apps/gateway/main/gw_logic.cpp|338|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
 apps/gateway/main/gw_radio.cpp|242|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
 apps/executor_wifi/main/ew_logic.cpp|163|`HAL_STACK_PROBE();` проба на стека (диагностика, по подразбиране изключена): при нов най-нисък остатък на стека логва "стек <задача>: най-малко свободно N B". Включва се с `AGRO_STACK_PROBE=1`. Виж: [[stack-hwm|uxTaskGetStackHighWaterMark]], [[task-stack|Размер на стека на задача]].
@@ -152,25 +152,25 @@ components/agro_core/include/protocol.h|88|`v = (v << 4) | d` - предишна
 components/agro_core/include/protocol.h|90|третият символ трябва да е краят на низа (`0`): "A1xyz" и "1A1" се отхвърлят.
 components/agro_core/include/protocol.h|91|записва резултата.
 components/agro_core/include/protocol.h|92|`return true` - валиден байт.
-components/agro_radio/include/agro_radio.h|70|`bool radio_rx_pending(void);` дали в чипа чака непрочетен пакет (RxDone). Не започвай CAD/предаване и не сменяй честотата, докато не е прочетен: стартът на CAD и чистенето на флаговете го унищожават.
-components/agro_radio/agro_radio.cpp|122|`bool radio_rx_pending(void) {` проверка за непрочетен пакет. Виж: [[irq-lost-merged|Слепнали, загубени и фалшиви прекъсвания]].
-components/agro_radio/agro_radio.cpp|123|`radio.getIrqFlags() & RADIOLIB_SX126X_IRQ_RX_DONE` - флагът RxDone е вдигнат ([[bitmask|Маски: задаване, изчистване, проверка на бит]]); `!= 0` го превръща в `bool`.
+components/agro_radio/include/agro_radio.h|74|`bool radio_rx_pending(void);` дали в чипа чака непрочетен пакет (RxDone). Не започвай CAD/предаване и не сменяй честотата, докато не е прочетен: стартът на CAD и чистенето на флаговете го унищожават.
+components/agro_radio/agro_radio.cpp|136|`bool radio_rx_pending(void) {` проверка за непрочетен пакет. Виж: [[irq-lost-merged|Слепнали, загубени и фалшиви прекъсвания]].
+components/agro_radio/agro_radio.cpp|137|`radio.getIrqFlags() & RADIOLIB_SX126X_IRQ_RX_DONE` - флагът RxDone е вдигнат ([[bitmask|Маски: задаване, изчистване, проверка на бит]]); `!= 0` го превръща в `bool`.
 apps/sensor/main/sensors_io.cpp|24|`uint8_t port;` I2C портът на канала (0 или 1). Полетата са с най-малкия достатъчен тип.
 apps/sensor/main/sensors_io.cpp|25|`uint8_t sda;` GPIO на SDA (0..48).
 apps/sensor/main/sensors_io.cpp|26|`uint8_t scl;` GPIO на SCL (0..48).
-apps/repeater/main/rep_radio.h|59|`uint32_t rep_dedup_hits(void);` колко дубликата са отхвърлени (брояч без знак: не става отрицателен).
-apps/repeater/main/rep_radio.cpp|67|`if (len <= 0) return;` празен или невалиден пакет -> нищо.
-apps/repeater/main/rep_radio.cpp|68|коментар: пакет над границата не минава през repeater-а (сензорен 22 B, heartbeat 14 B).
-apps/repeater/main/rep_radio.cpp|69|коментар: отрязано копие би се препратило като повреден кадър и би хабило ефирно време - затова се изхвърля цял.
-apps/repeater/main/rep_radio.cpp|70|`if (len > DEDUP_MAX_LEN) {` пакетът е по-дълъг от границата (`DEDUP_MAX_LEN` = 32).
-apps/repeater/main/rep_radio.cpp|71|логва причината (дължина и граница); `PRId32` е форматът на `int32_t`.
-apps/repeater/main/rep_radio.cpp|72|`return;` - не се препраща. Преди това пакетът се режеше до 32 B и се препращаше повреден.
-apps/repeater/main/rep_radio.cpp|74|`int32_t i = len;` вече няма отрязване: пакетът е най-много `DEDUP_MAX_LEN` байта.
-apps/repeater/main/rep_radio.cpp|150|`if (radio_rx_pending()) {` в чипа чака непрочетен пакет: CAD или смяната на честотата би го унищожила.
-apps/repeater/main/rep_radio.cpp|151|коментар: rx задачата (по-висок приоритет) вече е събудена от DIO1 и чака mutex-а - щом го освободим, тя прочита пакета.
-apps/repeater/main/rep_radio.cpp|153|`xSemaphoreGive(s_mutex);` освобождава радиото, за да може `rep_rx` да чете. Виж: [[mutex|Mutex]].
-apps/repeater/main/rep_radio.cpp|154|`hal_delay_ms(1);` кратка пауза (задачата отстъпва процесора).
-apps/repeater/main/rep_radio.cpp|155|`continue;` - обратно в началото на цикъла: пак взема mutex-а и проверява.
+apps/repeater/main/rep_radio.h|60|`uint32_t rep_dedup_hits(void);` колко дубликата са отхвърлени (брояч без знак: не става отрицателен).
+apps/repeater/main/rep_radio.cpp|77|`if (len <= 0) return;` празен или невалиден пакет -> нищо.
+apps/repeater/main/rep_radio.cpp|78|коментар: пакет над границата не минава през repeater-а (сензорен 22 B, heartbeat 14 B).
+apps/repeater/main/rep_radio.cpp|79|коментар: отрязано копие би се препратило като повреден кадър и би хабило ефирно време - затова се изхвърля цял.
+apps/repeater/main/rep_radio.cpp|80|`if (len > DEDUP_MAX_LEN) {` пакетът е по-дълъг от границата (`DEDUP_MAX_LEN` = 32).
+apps/repeater/main/rep_radio.cpp|81|логва причината (дължина и граница); `PRId32` е форматът на `int32_t`.
+apps/repeater/main/rep_radio.cpp|82|`return;` - не се препраща. Преди това пакетът се режеше до 32 B и се препращаше повреден.
+apps/repeater/main/rep_radio.cpp|84|`int32_t i = len;` вече няма отрязване: пакетът е най-много `DEDUP_MAX_LEN` байта.
+apps/repeater/main/rep_radio.cpp|162|`if (radio_rx_pending()) {` в чипа чака непрочетен пакет: CAD или смяната на честотата би го унищожила.
+apps/repeater/main/rep_radio.cpp|163|коментар: rx задачата (по-висок приоритет) вече е събудена от DIO1 и чака mutex-а - щом го освободим, тя прочита пакета.
+apps/repeater/main/rep_radio.cpp|165|`xSemaphoreGive(s_mutex);` освобождава радиото, за да може `rep_rx` да чете. Виж: [[mutex|Mutex]].
+apps/repeater/main/rep_radio.cpp|166|`hal_delay_ms(1);` кратка пауза (задачата отстъпва процесора).
+apps/repeater/main/rep_radio.cpp|167|`continue;` - обратно в началото на цикъла: пак взема mutex-а и проверява.
 apps/executor/main/exec_radio.cpp|106|`if (radio_rx_pending()) return true;` в чипа чака непрочетен пакет: не се пипа радиото (CAD би го унищожил), а каналът се смята за зает. Пакетът се чете при следващото обслужване. Виж: [[irq-lost-merged|Слепнали, загубени и фалшиви прекъсвания]].
 apps/gateway/main/gw_radio.cpp|182|`if (radio_rx_pending()) return true;` в чипа чака непрочетен пакет: не се пипа радиото (CAD би го унищожил), а каналът се смята за зает. Пакетът се чете при следващото обслужване. Виж: [[irq-lost-merged|Слепнали, загубени и фалшиви прекъсвания]].
 apps/gateway/main/gw_radio.h|39|`uint32_t gw_radio_dedup_hits(void);` брояч на отхвърлените дубликати (без знак).

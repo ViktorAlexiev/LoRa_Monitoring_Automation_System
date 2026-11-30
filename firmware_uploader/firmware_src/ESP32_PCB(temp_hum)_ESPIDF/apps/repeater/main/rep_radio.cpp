@@ -50,12 +50,22 @@ void rep_enter_rx_mode(void) {
   radio_listen();
 }
 
-bool rep_radio_begin(void) {
+static RadioParams repParams(const RepConfig *cfg) {
   RadioParams p;
-  p.freqHz = s_cfg->freqRxHz;
-  p.sf = s_cfg->sf;
-  p.bwHz = s_cfg->bwHz;
-  p.txPowerDbm = s_cfg->txPowerDbm;
+  p.freqHz = cfg->freqRxHz;
+  p.sf = cfg->sf;
+  p.bwHz = cfg->bwHz;
+  p.txPowerDbm = cfg->txPowerDbm;
+  return p;
+}
+
+void rep_radio_power_down(const RepConfig *cfg) {
+  RadioParams p = repParams(cfg);
+  radio_power_down(&p);
+}
+
+bool rep_radio_begin(void) {
+  RadioParams p = repParams(s_cfg);
   if (!radio_setup(&p, 0)) return false;
   rep_enter_rx_mode();
   return true;
@@ -135,6 +145,8 @@ void rep_fwd_process(const FwdItem &it) {
     batMv = board_battery_mv();
     if (board_battery_is_low(batMv)) {            // под прага: радиото не се пуска повече, дълбок сън (не връща)
       ESP_LOGW(TAG, "ниска батерия (под %" PRId32 " mV): дълбок сън за %" PRId32 " s", (int32_t)BATT_CUTOFF_MV, (int32_t)BATT_LOW_SLEEP_S);
+      xSemaphoreTake(s_mutex, portMAX_DELAY);     // радиото е на rep_rx; mutex-ът не се връща - следва дълбок сън
+      rep_radio_power_down(s_cfg);
       power_deep_sleep_us(BATT_LOW_SLEEP_US);
     }
   }
