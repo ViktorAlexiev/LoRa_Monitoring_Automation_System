@@ -1,0 +1,6 @@
+total runtime: 2.05s.
+calls to allocation functions: 20244 (9889/s)
+temporary memory allocations: 5434 (2654/s)
+peak heap memory consumption: 113.36K
+peak RSS (including heaptrack overhead): 6.61M
+total memory leaked: 1.34K

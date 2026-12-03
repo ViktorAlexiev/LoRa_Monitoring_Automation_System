@@ -12,6 +12,9 @@
 #include "driver/i2c_master.h"
 #include "driver/ledc.h"
 #include "driver/spi_master.h"
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_adc/adc_oneshot.h"
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -26,11 +29,13 @@ enum { NT_U8 = 1, NT_U32 = 2, NT_STR = 3, NT_BLOB = 4 };
 
 void sim_preempt_point(void);
 void sim_run_in_isr(const std::function<void()> &fn);
+bool g_holdSurvives = false;   // true само докато трае рестарт след дълбок сън (задава се от sim_rtos.cpp)
 
 namespace sim {
 
 NvsFake nvs;
 GpioFake gpio;
+AdcFake adc;
 Sx126xModel radio;
 std::vector<RadioFrame> airLog;
 I2cFake i2c;
@@ -153,7 +158,7 @@ esp_err_t nvs_get_str(nvs_handle_t h, const char *key, char *out, size_t *len) {
   size_t need = v->size() + 1;
   if (out == nullptr) { *len = need; return ESP_OK; }
   if (*len < need) { *len = need; return ESP_ERR_NVS_INVALID_LENGTH; }
-  memcpy(out, v->data(), v->size());
+  if (!v->empty()) memcpy(out, v->data(), v->size());      // празен низ: data() може да е нулев указател (memcpy с него е UB)
   out[v->size()] = 0;
   *len = need;
   return ESP_OK;
@@ -164,7 +169,7 @@ esp_err_t nvs_get_blob(nvs_handle_t h, const char *key, void *out, size_t *len) 
   if (e != ESP_OK) return e;
   if (out == nullptr) { *len = v->size(); return ESP_OK; }
   if (*len < v->size()) { *len = v->size(); return ESP_ERR_NVS_INVALID_LENGTH; }
-  memcpy(out, v->data(), v->size());
+  if (!v->empty()) memcpy(out, v->data(), v->size());
   *len = v->size();
   return ESP_OK;
 }
@@ -225,7 +230,15 @@ void GpioFake::drive(int pin, int level) {
 }
 
 void GpioFake::reset() {
+  // заключените пинове (gpio_hold_en + gpio_deep_sleep_hold_en) оцеляват САМО при дълбок сън; при всеки друг рестарт - не
+  bool keep = g_holdSurvives && deepSleepHold;
+  bool heldNow[64];
+  int levelNow[64];
+  for (int i = 0; i < 64; i++) { heldNow[i] = keep && pins[i].held; levelNow[i] = pins[i].level; }
   for (auto &p : pins) p = GpioPin();
+  for (int i = 0; i < 64; i++) if (heldNow[i]) { pins[i].held = true; pins[i].level = levelNow[i]; }
+  if (!keep) deepSleepHold = false;
+  g_holdSurvives = false;
   isrServiceInstalled = false;
   isrServiceInstalls = 0;
 }
@@ -247,6 +260,7 @@ esp_err_t gpio_config(const gpio_config_t *cfg) {
 esp_err_t gpio_set_level(gpio_num_t pin, uint32_t level) {
   sim_preempt_point();
   sim::GpioPin &p = sim::gpio.pins[pin];
+  if (p.held) { p.heldWrites++; return ESP_OK; }      // заключеният пин не се променя
   int lv = level ? 1 : 0;
   int old = p.level;
   p.level = lv;
@@ -257,6 +271,11 @@ esp_err_t gpio_set_level(gpio_num_t pin, uint32_t level) {
 }
 
 int gpio_get_level(gpio_num_t pin) { return sim::gpio.read(pin); }
+
+esp_err_t gpio_hold_en(gpio_num_t pin) { sim::gpio.pins[pin].held = true; return ESP_OK; }
+esp_err_t gpio_hold_dis(gpio_num_t pin) { sim::gpio.pins[pin].held = false; return ESP_OK; }
+void gpio_deep_sleep_hold_en(void) { sim::gpio.deepSleepHold = true; }
+void gpio_deep_sleep_hold_dis(void) { sim::gpio.deepSleepHold = false; }
 
 esp_err_t gpio_install_isr_service(int) {
   sim::gpio.isrServiceInstalls++;
@@ -1052,6 +1071,8 @@ void sim_periph_reset(bool keepPersistent) {
   sim::gpio.reset();
   sim::radio.fullReset();
   sim::spi = sim::SpiFake();
+  { int v = sim::adc.vbatMv; bool cf = sim::adc.calFails, uf = sim::adc.unitFails;
+    sim::adc = sim::AdcFake(); if (keepPersistent) { sim::adc.vbatMv = v; sim::adc.calFails = cf; sim::adc.unitFails = uf; } }
   if (!keepPersistent) sim::i2c = sim::I2cFake();          // сензорите са в "света": оцеляват при рестарт, не и при reset()
   for (int i = 0; i < 2; i++) {                            // контролерите се нулират при рестарт (шини и устройства изчезват)
     sim::I2cBusFake &b = sim::i2c.bus[i];
@@ -1067,3 +1088,41 @@ void sim_periph_reset(bool keepPersistent) {
   sim::gpio.pins[LORA_NSS].onChange = [](int lv) { sim::radio.onNss(lv); };
   sim::gpio.pins[LORA_BUSY].dynamicIn = [] { return sim::radio.busyLevel(); };
 }
+
+// ======================================================================= АЦП (вижда се батерията през делителя)
+struct adc_oneshot_unit_ctx_t { int dummy; };
+struct adc_cali_scheme_ctx_t { int dummy; };
+
+esp_err_t adc_oneshot_io_to_channel(int io, adc_unit_t *unit, adc_channel_t *ch) {
+  if (io < 1 || io > 10) return ESP_ERR_INVALID_ARG;     // ESP32-S3: ADC1 е GPIO1..10
+  *unit = ADC_UNIT_1;
+  *ch = (adc_channel_t)(io - 1);
+  return ESP_OK;
+}
+esp_err_t adc_oneshot_new_unit(const adc_oneshot_unit_init_cfg_t *, adc_oneshot_unit_handle_t *out) {
+  if (sim::adc.unitFails) return ESP_FAIL;
+  sim::adc.unitsOpen++;
+  *out = new adc_oneshot_unit_ctx_t();
+  return ESP_OK;
+}
+esp_err_t adc_oneshot_config_channel(adc_oneshot_unit_handle_t, adc_channel_t, const adc_oneshot_chan_cfg_t *) { return ESP_OK; }
+esp_err_t adc_oneshot_read(adc_oneshot_unit_handle_t, adc_channel_t, int *raw) {
+  sim_preempt_point();
+  sim::adc.reads++;
+  bool dividerOn = sim::gpio.read(BATT_DIV_EN_GPIO) == 1;
+  if (!dividerOn) sim::adc.readsDividerOff++;
+  // на входа на АЦП: напрежението на батерията през делителя (NUM/DEN); при изключен делител входът е 0
+  *raw = dividerOn ? sim::adc.vbatMv * BATT_DIV_RATIO_DEN / BATT_DIV_RATIO_NUM : 0;
+  return ESP_OK;
+}
+esp_err_t adc_oneshot_del_unit(adc_oneshot_unit_handle_t h) {
+  if (h) { sim::adc.unitsOpen--; delete h; }
+  return ESP_OK;
+}
+esp_err_t adc_cali_create_scheme_curve_fitting(const adc_cali_curve_fitting_config_t *, adc_cali_handle_t *out) {
+  if (sim::adc.calFails) return ESP_ERR_NOT_SUPPORTED;
+  *out = new adc_cali_scheme_ctx_t();
+  return ESP_OK;
+}
+esp_err_t adc_cali_delete_scheme_curve_fitting(adc_cali_handle_t h) { delete h; return ESP_OK; }
+esp_err_t adc_cali_raw_to_voltage(adc_cali_handle_t, int raw, int *mv) { *mv = raw; return ESP_OK; }   // калибрираният миливолт = суровата стойност на симулатора

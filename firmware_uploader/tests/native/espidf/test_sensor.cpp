@@ -2,6 +2,7 @@
 #include "test_support.h"
 
 #include "board_pins.h"
+#include "board_power.h"
 #include "ceiling_counter.h"
 #include "esp_system.h"
 #include "crypto_common.h"
@@ -82,9 +83,9 @@ STEST(awake_time_is_short_and_no_extra_tasks_or_timers_exist) {
   configured();
   Cycle c = runCycle();
   ASSERT_TRUE(c.slept);
-  // jitter <= 1 s + измерване ~0.15 s + airtime ~50 ms
-  ASSERT_LE((long)c.awakeUs, 1500000L);
-  ASSERT_GE((long)c.awakeUs, 100000L);
+  // 1 s за събуждане на сензорите + jitter <= 1 s + измерване ~0.15 s + airtime ~50 ms
+  ASSERT_LE((long)c.awakeUs, 3000000L);
+  ASSERT_GE((long)c.awakeUs, 1000000L);
   std::vector<sim::TaskInfo> t = sim::tasks();
   ASSERT_EQ((int)t.size(), 1);                                    // само main: няма Wi-Fi, MQTT, допълнителни задачи
   ASSERT_STREQ(t[0].name, "main");
@@ -97,7 +98,7 @@ STEST(slow_radio_settings_still_fit_the_awake_budget) {
   const sim::RadioFrame &f = sim::airLog[0];
   ASSERT_EQ(f.sf, 12);
   ASSERT_TRUE(f.ldro);
-  ASSERT_LE((long)c.awakeUs, 4500000L);
+  ASSERT_LE((long)c.awakeUs, 6000000L);                            // 1 s за сензорите + 1.4 s въздух + jitter
   ASSERT_TRUE(decode(f.data).ok);
 }
 
@@ -497,6 +498,125 @@ STEST(tx_power_comes_from_nvs_with_a_default_of_17_dbm_and_is_limited_to_the_mod
   runCycle();
   ASSERT_EQ((int)sim::airLog.size(), 1);
   if (!sim::airLog.empty()) ASSERT_EQ(sim::airLog[0].txPowerDbm, wantMin);
+}
+
+
+// ============================================================================ watchdog и ниска батерия
+static bool decodeBat(const std::vector<uint8_t> &frame, int16_t *bat, int16_t v[4]) {
+  if (frame.size() != SENSOR_BAT_WIRE_LEN) return false;
+  uint8_t sender[6], pt[CRYPTO_MAX_PT], len = 0;
+  if (!cryptoParseWirePacket(frame.data(), (uint8_t)frame.size(), TEST_KEY, CRYPTO_TYPE_SENSOR, sender, pt, &len) || len != SENSOR_BAT_PT_LEN) return false;
+  for (int i = 0; i < 4; i++) v[i] = (int16_t)(pt[2 * i] | (pt[2 * i + 1] << 8));
+  *bat = (int16_t)(pt[8] | (pt[9] << 8));
+  return true;
+}
+static void batteryIs(int mv) {
+  board_battery_is_low(4000);                                      // изчиства запомненото състояние (RTC паметта оцелява между тестовете)
+  sim::adc.vbatMv = mv;
+}
+
+STEST(after_a_watchdog_or_panic_reset_the_sensor_skips_the_cycle_and_sleeps_immediately) {
+  const int faults[] = {ESP_RST_TASK_WDT, ESP_RST_INT_WDT, ESP_RST_WDT, ESP_RST_PANIC};
+  for (int reason : faults) {
+    sim::reset();
+    configured();
+    sim::set_reset_reason(reason);
+    Cycle c = runCycle();
+    ASSERT_TRUE(c.slept);
+    ASSERT_EQ((long)c.sleepUs, 904000000L);                       // същият сън като при нормален цикъл
+    ASSERT_EQ((int)sim::airLog.size(), 0);                        // нищо не е предадено
+    ASSERT_LE((long)c.awakeUs, 200000L);                          // без 1 s за сензорите, без радио
+    ASSERT_EQ(sim::adc.reads, 0);
+  }
+}
+
+STEST(a_normal_wake_after_deep_sleep_or_power_on_still_measures_and_transmits) {
+  const int fine[] = {ESP_RST_DEEPSLEEP, ESP_RST_POWERON, ESP_RST_SW, ESP_RST_BROWNOUT};
+  for (int reason : fine) {
+    sim::reset();
+    configured();
+    sim::set_reset_reason(reason);
+    Cycle c = runCycle();
+    ASSERT_TRUE(c.slept);
+    ASSERT_EQ((int)sim::airLog.size(), 1);
+  }
+}
+
+STEST(sensor_arms_the_task_watchdog_for_the_awake_window_and_it_never_fires) {
+  configured();
+  sim::boot(app_main);
+  sim::run_for_ms(500);                                            // още е буден (1 s за сензорите)
+  sim::TwdtInfo w = sim::twdt_info();
+  ASSERT_EQ(w.subscribed, 1);
+  ASSERT_EQ((int)w.timeoutMs, 30000);
+  ASSERT_TRUE(w.panic);
+  sim::run_for_ms(60000);
+  ASSERT_TRUE(sim::deep_slept());
+  ASSERT_EQ(sim::twdt_info().expiries, 0);
+  ASSERT_GE(sim::twdt_info().resets, 2);                           // храни се преди сензорите и преди радиото (повече - при зает канал)
+  ASSERT_FALSE(sim::restarted());
+}
+
+STEST(with_the_battery_option_the_frame_is_24_bytes_and_the_divider_is_on_only_while_measuring) {
+  configured();
+  sim::nvs.setU8("bat", 1);
+  batteryIs(3871);
+  Cycle c = runCycle();
+  ASSERT_TRUE(c.slept);
+  ASSERT_EQ((int)sim::airLog.size(), 1);
+  int16_t bat = 0, v[4] = {0, 0, 0, 0};
+  ASSERT_TRUE(decodeBat(sim::airLog[0].data, &bat, v));
+  ASSERT_NEAR(bat, 3871, 2);
+  ASSERT_EQ(sim::adc.readsDividerOff, 0);                          // делителят е бил включен по време на всяко четене
+  ASSERT_GE(sim::adc.reads, 1);
+  ASSERT_EQ(sim::adc.unitsOpen, 0);
+  ASSERT_FALSE(sim::gpio.read(BATT_DIV_EN_GPIO) == 1);             // и е изключен след измерването
+  ASSERT_TRUE(sim::gpio.pins[BATT_DIV_EN_GPIO].held);              // заключен за дълбокия сън
+  ASSERT_TRUE(sim::gpio.pins[IFACE_PWR_EN_GPIO].held);
+  ASSERT_EQ(sim::radio.mode(), 0);
+  batteryIs(3900);
+}
+
+STEST(without_the_battery_option_the_frame_is_22_bytes_and_the_adc_is_never_touched) {
+  configured();
+  batteryIs(3300);
+  Cycle c = runCycle();
+  ASSERT_TRUE(c.slept);
+  ASSERT_EQ((int)sim::airLog.size(), 1);
+  ASSERT_EQ((int)sim::airLog[0].data.size(), 22);
+  ASSERT_EQ(sim::adc.reads, 0);
+  batteryIs(3900);
+}
+
+STEST(low_battery_sends_one_last_packet_then_only_sleeps_until_it_recovers_above_3_5_V) {
+  configured();
+  sim::nvs.setU8("bat", 1);
+  batteryIs(3300);
+  Cycle c1 = runCycle();                                           // първото падане: последен пакет
+  ASSERT_TRUE(c1.slept);
+  ASSERT_EQ((int)sim::airLog.size(), 1);
+  int16_t bat = 0, v[4] = {0, 0, 0, 0};
+  ASSERT_TRUE(decodeBat(sim::airLog[0].data, &bat, v));
+  ASSERT_NEAR(bat, 3300, 2);
+  for (int i = 0; i < 4; i++) ASSERT_EQ((int)v[i], -32768);        // без измерване: стойностите са "няма данни"
+  ASSERT_EQ(sim::radio.mode(), 0);
+
+  sim::adc.vbatMv = 3450;                                          // между 3.4 и 3.5 V: още е спрян
+  sim::reboot();
+  Cycle c2 = runCycle();
+  ASSERT_TRUE(c2.slept);
+  ASSERT_EQ((int)sim::airLog.size(), 1);                           // нищо ново
+  ASSERT_EQ((long)c2.sleepUs, 904000000L);
+
+  sim::adc.vbatMv = 3550;                                          // над 3.5 V: пак работи
+  sim::reboot();
+  Cycle c3 = runCycle();
+  ASSERT_TRUE(c3.slept);
+  ASSERT_EQ((int)sim::airLog.size(), 2);
+  ASSERT_TRUE(decodeBat(sim::airLog[1].data, &bat, v));
+  ASSERT_NEAR(bat, 3550, 2);
+  ASSERT_TRUE(v[0] != -32768);                                     // този път има истински измервания
+  batteryIs(3900);
 }
 
 int main() { return runAllTests(); }

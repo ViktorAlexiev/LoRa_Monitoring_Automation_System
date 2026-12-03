@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "esp_log.h"
+#include "esp_task_wdt.h"
 #include "consumers.h"
 #include "agro_hal.h"
 #include "protocol.h"
@@ -52,8 +53,11 @@ void exec_cmd_process(const CommandPacket &in) {
 
 void exec_cmd_task(void *) {
   CommandPacket p;
+  esp_task_wdt_add(nullptr);   // и тази задача е под task watchdog (приложението го стартира преди нея)
   for (;;) {
     HAL_STACK_PROBE();
-    if (xQueueReceive(s_cmdQ, &p, portMAX_DELAY) == pdTRUE) exec_cmd_process(p);
+    // чакането е ограничено: и без команди задачата се обажда на watchdog-а (чипът спи между обажданията)
+    if (xQueueReceive(s_cmdQ, &p, pdMS_TO_TICKS(AGRO_EXEC_WAKE_MAX_MS)) == pdTRUE) exec_cmd_process(p);
+    esp_task_wdt_reset();
   }
 }

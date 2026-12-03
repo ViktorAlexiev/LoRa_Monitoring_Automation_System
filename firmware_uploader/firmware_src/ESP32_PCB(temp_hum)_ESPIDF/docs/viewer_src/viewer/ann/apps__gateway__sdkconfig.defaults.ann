@@ -15,3 +15,4 @@
 15: `CONFIG_GPIO_CTRL_FUNC_IN_IRAM=y`: GPIO функциите са в IRAM.
 16: коментар: конзолата е през вградения USB.
 17: `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`: `ESP_LOG`, `printf` и четенето на настройките минават през USB (GPIO19/20), а не през UART0.
+19: `CONFIG_COMPILER_OPTIMIZATION_SIZE=y`: компилира за по-малък размер (`-Os`). Образът е по-малък и по-бърз за зареждане. По подразбиране ESP-IDF компилира с `-Og`, за отстраняване на грешки.

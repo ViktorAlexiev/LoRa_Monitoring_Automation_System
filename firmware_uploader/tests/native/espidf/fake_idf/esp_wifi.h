@@ -20,6 +20,14 @@ typedef struct {
 } wifi_config_t;
 
 typedef enum { WIFI_EVENT_STA_START = 2, WIFI_EVENT_STA_DISCONNECTED = 5 } wifi_event_t;
+// данните на събитието WIFI_EVENT_STA_DISCONNECTED (както в ESP-IDF 5.x)
+typedef struct {
+  uint8_t ssid[33];
+  uint8_t ssid_len;
+  uint8_t bssid[6];
+  uint8_t reason;
+  int8_t rssi;
+} wifi_event_sta_disconnected_t;
 typedef enum { IP_EVENT_STA_GOT_IP = 0 } ip_event_t;
 
 esp_err_t esp_wifi_init(const wifi_init_config_t *cfg);

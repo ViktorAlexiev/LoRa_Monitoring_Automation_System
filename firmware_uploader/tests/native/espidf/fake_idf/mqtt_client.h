@@ -61,5 +61,6 @@ esp_err_t esp_mqtt_client_register_event(esp_mqtt_client_handle_t c, esp_mqtt_ev
 esp_err_t esp_mqtt_client_start(esp_mqtt_client_handle_t c);
 int esp_mqtt_client_subscribe(esp_mqtt_client_handle_t c, const char *topic, int qos);
 int esp_mqtt_client_publish(esp_mqtt_client_handle_t c, const char *topic, const char *data, int len, int qos, int retain);
+int esp_mqtt_client_enqueue(esp_mqtt_client_handle_t c, const char *topic, const char *data, int len, int qos, int retain, bool store);
 
 #endif

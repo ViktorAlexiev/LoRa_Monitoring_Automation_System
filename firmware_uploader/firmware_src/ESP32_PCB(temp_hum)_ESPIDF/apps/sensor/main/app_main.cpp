@@ -6,6 +6,7 @@
   няма какво да се върши паралелно.
 */
 #include "esp_log.h"
+#include "esp_task_wdt.h"
 #include <stdint.h>
 #include <inttypes.h>
 #include "agro_hal.h"
@@ -35,6 +36,15 @@ extern "C" void app_main(void) {
            (uint32_t)cfg.sf, (uint32_t)cfg.bwHz);
 
   board_power_init();                     // интерфейсите и делителят са ИЗКЛЮЧЕНИ (и след дълбок сън: пиновете се освобождават)
+
+  // Рестарт от watchdog или срив: не мерим и не пускаме радиото, а спим до следващия цикъл. Иначе при постоянна
+  // повреда сензорът би се рестартирал и блокирал пак на всеки 30 s - никога не заспива и батерията свършва за дни.
+  if (hal_reset_was_fault()) {
+    ESP_LOGW(TAG, "предишният рестарт е от watchdog/срив - пропускам този цикъл");
+    power_deep_sleep_us(SLEEP_US);
+  }
+  hal_task_wdt_start(AGRO_TASK_WDT_TIMEOUT_MS);   // task watchdog (30 s) само за будното време; в дълбокия сън не работи
+  esp_task_wdt_add(nullptr);                      // главната задача го "храни" на всеки етап по-долу
   // Батерията се мери ПЪРВО (радиото и сензорите са изключени = без товар). Под BATT_CUTOFF_MV (хистерезис до BATT_RESUME_MV)
   // сензорът не мери и не предава: при ПЪРВОТО падане праща един последен пакет (с mV), после само спи.
   int16_t batMv = BATTERY_RAW_NODATA;
@@ -52,6 +62,7 @@ extern "C" void app_main(void) {
       power_deep_sleep_us(SLEEP_US);
     }
   }
+  esp_task_wdt_reset();
   board_iface_power(true);                // сензорите се захранват само за измерването
   hal_delay_ms(SENSOR_POWER_SETTLE_MS);   // ~1 s: сензорите се събуждат; измерването е по команда и е свежо
   sensors_init();
@@ -61,6 +72,7 @@ extern "C" void app_main(void) {
   board_iface_power(false);               // сензорите се изключват веднага след измерването
   sample.bat_mv = batMv;                  // измерена в началото, без товар (BATTERY_RAW_NODATA ако няма батерия)
 
+  esp_task_wdt_reset();
   if (sensor_radio_init(&cfg)) {
     sensor_send_packet(&cfg, &sample);
   } else {

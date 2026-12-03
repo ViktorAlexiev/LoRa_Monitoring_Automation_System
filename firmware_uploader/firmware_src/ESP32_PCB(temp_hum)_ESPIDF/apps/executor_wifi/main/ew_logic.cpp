@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "esp_log.h"
+#include "esp_task_wdt.h"
 #include "agro_hal.h"
 #include "json_util.h"
 #include "mqtt_link.h"
@@ -159,9 +160,14 @@ uint32_t ew_next_wait_ms(void) {
 
 void ew_exec_task(void *) {
   EwMsg m;
+  esp_task_wdt_add(nullptr);   // задачата е под task watchdog (приложението го стартира преди нея)
   for (;;) {
     HAL_STACK_PROBE();
-    if (xQueueReceive(s_msgQ, &m, pdMS_TO_TICKS(ew_next_wait_ms())) == pdTRUE) ew_handle(m);
+    // чакането до следващия heartbeat е ограничено, за да може задачата да се обажда на watchdog-а
+    uint32_t wait = ew_next_wait_ms();
+    if (wait > AGRO_TASK_WAKE_MAX_MS) wait = AGRO_TASK_WAKE_MAX_MS;
+    if (xQueueReceive(s_msgQ, &m, pdMS_TO_TICKS(wait)) == pdTRUE) ew_handle(m);
     ew_tick();
+    esp_task_wdt_reset();
   }
 }

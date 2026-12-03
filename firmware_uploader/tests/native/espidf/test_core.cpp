@@ -877,14 +877,17 @@ STEST(cfg_full_gateway_config_writes_same_keys_and_types_as_arduino_config) {
   ASSERT_TRUE(sim::nvs.commits >= 1);
 }
 
+// Консуматори (релета) може да са само на изходите G1..G8 на платката (board_pins.h: board_gpio_usable)
+static const int kRelayPins[8] = {1, 2, 4, 5, 41, 42, 36, 37};
+
 STEST(cfg_executor_consumers) {
-  CfgReply r = cfg("{\"id\":\"E007\",\"freq\":\"433000000\",\"consumers\":[{\"id\":\"V01\",\"pin\":\"4\"},{\"id\":\"P01\",\"pin\":\"15\"}]}");
+  CfgReply r = cfg("{\"id\":\"E007\",\"freq\":\"433000000\",\"consumers\":[{\"id\":\"V01\",\"pin\":\"4\"},{\"id\":\"P01\",\"pin\":\"41\"}]}");
   ASSERT_TRUE(r.ack);
   ASSERT_EQ(sim::nvs.num("nc"), 2);
   ASSERT_STREQ(sim::nvs.str("c0i"), "V01");
   ASSERT_EQ(sim::nvs.num("c0p"), 4);
   ASSERT_STREQ(sim::nvs.str("c1i"), "P01");
-  ASSERT_EQ(sim::nvs.num("c1p"), 15);
+  ASSERT_EQ(sim::nvs.num("c1p"), 41);
   // нов списък с по-малко консуматори променя nc
   r = cfg("{\"id\":\"E007\",\"consumers\":[{\"id\":\"V01\",\"pin\":\"4\"}]}");
   ASSERT_TRUE(r.ack);
@@ -954,7 +957,7 @@ STEST(cfg_every_invalid_input_is_nacked_without_writing) {
   expectNack("{\"id\":\"A\"} trailing", "JSON");
   expectNack("{\"id\":\"A\"}{\"id\":\"B\"}", "JSON");
   std::string many = "{\"id\":\"A\",\"consumers\":[";
-  for (int i = 0; i < 11; i++) many += std::string(i ? "," : "") + "{\"id\":\"C" + std::to_string(i) + "\",\"pin\":\"" + std::to_string(i + 1) + "\"}";
+  for (int i = 0; i < 11; i++) many += std::string(i ? "," : "") + "{\"id\":\"C" + std::to_string(i) + "\",\"pin\":\"" + std::to_string(kRelayPins[i % 8]) + "\"}";
   expectNack(many + "]}", "10");
   CfgReply r;
   cfg_apply_line("no prefix", &r);
@@ -992,7 +995,8 @@ STEST(cfg_truncated_or_corrupted_line_is_never_accepted_partially) {
 
 STEST(cfg_ten_consumers_is_the_limit_and_nvs_failure_is_nacked) {
   std::string j = "{\"id\":\"E1\",\"consumers\":[";
-  for (int i = 0; i < 10; i++) j += std::string(i ? "," : "") + "{\"id\":\"C" + std::to_string(i) + "\",\"pin\":\"" + std::to_string(i + 1) + "\"}";
+  // платката има само 8 релейни изхода, а протоколът позволява до 10 консуматора: пиновете се повтарят само в този тест
+  for (int i = 0; i < 10; i++) j += std::string(i ? "," : "") + "{\"id\":\"C" + std::to_string(i) + "\",\"pin\":\"" + std::to_string(kRelayPins[i % 8]) + "\"}";
   ASSERT_TRUE(cfg(j + "]}").ack);
   ASSERT_EQ(sim::nvs.num("nc"), 10);
   sim::nvs.failWrites = true;
@@ -1022,16 +1026,17 @@ STEST(cfg_line_buffer_assembles_lines_trims_and_survives_overflow) {
 }
 
 STEST(cfg_tx_power_is_optional_signed_range_checked_and_stored_as_a_signed_byte) {
-  // липсва -> нищо не се записва (устройствата ползват 17 dBm)
+  // липсва -> нищо не се записва (устройствата ползват 12 dBm)
   ASSERT_TRUE(cfg("{\"id\":\"E1\"}").ack);
   ASSERT_FALSE(sim::nvs.has("txp"));
-  for (int d = LORA_TX_POWER_MIN_DBM; d <= LORA_TX_POWER_MAX_DBM; d++) {
+  // допустимо е до регулаторния таван (12 dBm за 433 MHz), не до максимума на чипа (22 dBm)
+  for (int d = LORA_TX_POWER_MIN_DBM; d <= LORA_TX_POWER_LIMIT_DBM; d++) {
     ASSERT_TRUE(cfg("{\"id\":\"E1\",\"txp\":\"" + std::to_string(d) + "\"}").ack);
     ASSERT_EQ((int)(int8_t)(uint8_t)sim::nvs.num("txp"), d);          // със знак, обратимо
   }
   // извън границите на модула и боклук -> NACK без запис
   sim::nvs.clear();
-  for (const char *bad : {"23", "100", "-10", "-100", "abc", "", "1.5", "+5", "- 5", "--5", "1e1", "0x10", "2 2", "-"}) {
+  for (const char *bad : {"13", "17", "22", "23", "100", "-10", "-100", "abc", "", "1.5", "+5", "- 5", "--5", "1e1", "0x10", "2 2", "-"}) {
     CfgReply r = cfg(std::string("{\"id\":\"E1\",\"txp\":\"") + bad + "\"}");
     if (r.ack) printf("    приет: txp=%s\n", bad);
     ASSERT_FALSE(r.ack);
@@ -1042,6 +1047,38 @@ STEST(cfg_tx_power_is_optional_signed_range_checked_and_stored_as_a_signed_byte)
   // число вместо низ (както при останалите полета) - не е поле: пренебрегва се, не се записва
   ASSERT_TRUE(cfg("{\"id\":\"E1\",\"txp\":17}").ack);
   ASSERT_FALSE(sim::nvs.has("txp"));
+}
+
+
+STEST(only_the_eight_relay_outputs_are_usable_as_consumer_pins) {
+  int usable = 0;
+  for (int pin = -3; pin < 70; pin++) {
+    bool want = false;
+    for (int r : kRelayPins) if (r == pin) want = true;
+    ASSERT_EQ((int)board_gpio_usable(pin), (int)want);
+    if (board_gpio_usable(pin)) usable++;
+  }
+  ASSERT_EQ(usable, 8);
+}
+
+STEST(config_refuses_radio_power_usb_i2c_uart_and_strapping_pins_for_consumers) {
+  // радио, ключове и АЦП на захранването, I2C, SPI CS, UART, USB, strapping, flash - нищо от това не е реле
+  for (int pin : {0, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 26, 33, 35, 38, 39, 40, 43, 44, 45, 46, 47, 48}) {
+    std::string j = "{\"id\":\"E7\",\"consumers\":[{\"id\":\"V01\",\"pin\":\"" + std::to_string(pin) + "\"}]}";
+    expectNack(j, "GPIO");
+  }
+  for (int pin : kRelayPins) {
+    std::string j = "{\"id\":\"E7\",\"consumers\":[{\"id\":\"V01\",\"pin\":\"" + std::to_string(pin) + "\"}]}";
+    sim::nvs.clear();
+    ASSERT_TRUE(cfg(j).ack);
+  }
+}
+
+STEST(reset_reason_helper_reports_watchdog_and_panic_but_not_power_on_or_deep_sleep) {
+  const int faults[] = {ESP_RST_TASK_WDT, ESP_RST_INT_WDT, ESP_RST_WDT, ESP_RST_PANIC};
+  for (int r : faults) { sim::set_reset_reason(r); ASSERT_TRUE(hal_reset_was_fault()); }
+  const int fine[] = {ESP_RST_POWERON, ESP_RST_DEEPSLEEP, ESP_RST_SW, ESP_RST_EXT, ESP_RST_BROWNOUT};
+  for (int r : fine) { sim::set_reset_reason(r); ASSERT_FALSE(hal_reset_was_fault()); }
 }
 
 int main() { return runAllTests(); }

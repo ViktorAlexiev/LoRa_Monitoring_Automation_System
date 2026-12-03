@@ -33,6 +33,7 @@
 #include "freertos/task.h"
 
 void sim_periph_reset(bool keepPersistent);   // sim_periph.cpp
+extern bool g_holdSurvives;                   // sim_periph.cpp: заключените GPIO пинове оцеляват при дълбок сън
 void sim_net_reset(bool world);               // sim_net.cpp
 
 namespace {
@@ -775,6 +776,7 @@ void reboot(bool advanceByDeepSleep) {
   g_resetReason = reason;
   g_pm.configured = false;
   g_pm.gpio_wake_enabled = false;
+  g_holdSurvives = (reason == ESP_RST_DEEPSLEEP);
   sim_periph_reset(true);
   sim_net_reset(false);
   runResetHooks();

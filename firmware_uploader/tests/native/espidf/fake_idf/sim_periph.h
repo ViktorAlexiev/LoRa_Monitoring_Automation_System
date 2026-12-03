@@ -44,6 +44,8 @@ struct GpioPin {
   bool intrEnabled = false;
   bool wakeEnabled = false;
   int wakeType = 0;
+  bool held = false;          // gpio_hold_en: нивото е заключено, записите се игнорират
+  int heldWrites = 0;         // колко записа са игнорирани заради заключването
   void (*isr)(void *) = nullptr;
   void *isrArg = nullptr;
   int isrCalls = 0;
@@ -54,6 +56,7 @@ struct GpioPin {
 };
 struct GpioFake {
   GpioPin pins[64];
+  bool deepSleepHold = false;              // gpio_deep_sleep_hold_en: заключените пинове оцеляват в дълбокия сън
   bool isrServiceInstalled = false;
   int isrServiceInstalls = 0;
   int read(int pin);                       // нивото, което прошивката вижда
@@ -86,7 +89,7 @@ struct Sx126xModel {
   bool stuckTx = false;                    // чипът никога не докладва TxDone
   bool stuckCad = false;                   // CAD никога не приключва
   bool busyStuck = false;                  // BUSY остава висок завинаги (заключен чип)
-  bool xtalModule = false;                 // модул с кварц (без TCXO): SetDio3AsTcxoCtrl води до грешка при старт на осцилатора
+  bool xtalModule = true;                  // модул с кварц като Ra-01S (без TCXO): SetDio3AsTcxoCtrl води до грешка при старт на осцилатора
   int failCommands = 0;                    // следващите толкова команди връщат статус "failure to execute"
   uint64_t busyUntil = 0;                  // удобство: каналът е "зает" (CAD го открива) до този момент
   std::function<bool(uint64_t)> busy;      // или функция: true = активност на канала в момента
@@ -259,6 +262,18 @@ extern SpiFake spi;
 
 // Изчислява Sensirion CRC-8 (poly 0x31, init 0xFF за SHT31; init 0 за SHT21)
 uint8_t sensirion_crc8(const uint8_t *d, size_t n, uint8_t init);
+
+// ============================================================ АЦП (esp_adc oneshot + калибровка)
+// Батерията е в "света": оцелява при рестарт. Делителят я подава на АЦП само докато пинът BATT_DIV_EN_GPIO е HIGH.
+struct AdcFake {
+  int vbatMv = 3900;           // истинското напрежение на батерията
+  bool calFails = false;       // калибровката липсва (няма eFuse данни): adc_cali_create_* връща грешка
+  bool unitFails = false;      // adc_oneshot_new_unit връща грешка
+  int reads = 0;               // adc_oneshot_read
+  int readsDividerOff = 0;     // четения при изключен делител
+  int unitsOpen = 0;           // създадени и още неосвободени адц единици (теч, ако остане > 0)
+};
+extern AdcFake adc;
 
 }  // namespace sim
 

@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")"
 
-CXX="g++ -std=c++17 -O0 -g -Wall"
+CXX=${CXX:-"g++ -std=c++17 -O0 -g -Wall"}   # CXX от средата: напр. с -fsanitize=address,undefined
 FAKE="-I fakelibs"
 SRC=${SRC:-../../firmware_src/LoRa_radio_node+TTGO}
 

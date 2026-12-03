@@ -3,7 +3,9 @@
 #include <algorithm>
 
 #include "board_pins.h"
+#include "board_power.h"
 #include "crypto_common.h"
+#include "freertos/FreeRTOS.h"
 #include "esp_system.h"
 #include "protocol.h"
 #include "radio_timing.h"
@@ -119,8 +121,8 @@ STEST(boot_makes_all_consumers_off_creates_tasks_and_enables_automatic_light_sle
   const sim::TaskInfo *cmd = sim::find_task(t, "exec_cmd");
   ASSERT_TRUE(radio && cmd);
   if (radio && cmd) {
-    ASSERT_EQ(radio->core, 1);                                   // ядро 1 (APP); ядро 0 остава свободно - няма Wi-Fi
-    ASSERT_EQ(cmd->core, 1);
+    ASSERT_EQ(radio->core, (int)tskNO_AFFINITY);                 // не са закачени към ядро (няма Wi-Fi); общуват през опашки
+    ASSERT_EQ(cmd->core, (int)tskNO_AFFINITY);
     ASSERT_TRUE(radio->prio > cmd->prio);                        // радиото е с по-висок приоритет от изпълнението
     ASSERT_GE((long)radio->stack, 4096L);
   }
@@ -275,13 +277,13 @@ STEST(commands_for_other_modules_bad_mac_or_wrong_length_are_silently_ignored) {
 }
 
 STEST(burst_of_commands_all_execute_in_order_and_acks_are_sent_one_at_a_time) {
-  setup("E007", "V01:4,P01:5,V02:6,V03:7");
+  setup("E007", "V01:4,P01:5,V02:1,V03:2");
   bootExec();
   sim::run_for_ms(1000);
   const char *ids[4] = {"V01", "P01", "V02", "V03"};
   for (int i = 0; i < 4; i++) injectAfter(10 + 3 * i, cmdFrame("E007", ids[i], CMD_ON));
   sim::run_for_ms(8000);
-  for (int pin : {4, 5, 6, 7}) ASSERT_TRUE(pinHigh(pin));
+  for (int pin : {4, 5, 1, 2}) ASSERT_TRUE(pinHigh(pin));
   std::vector<Tx> acks = txKind("ACK");
   ASSERT_EQ((int)acks.size(), 4);
   // реда на потвържденията е реда на командите; всеки ACK е със собствен nonce
@@ -482,7 +484,8 @@ STEST(idle_executor_sleeps_nearly_all_the_time_and_does_not_poll) {
   ASSERT_TRUE(idleFrac > 0.999);                                     // чипът е в сън >99.9 % от времето
   // реалните събуждания са ~2 на heartbeat (срок за jitter и край на таймера); превключванията в задачата
   // по време на самото предаване (опрос на TxDone през 1 ms) не са сън и не се броят тук
-  ASSERT_LE((int)pm.sleeps, 60);                                      // не опресняване на всеки ms
+  // двете задачи се обаждат на task watchdog-а веднъж на минута (2 x 60 на час), плюс heartbeat-ите; без опресняване
+  ASSERT_LE((int)pm.sleeps, 250);
   ASSERT_GE((int)pm.sleeps, 10);
   ASSERT_EQ(pm.manual_light_sleep_calls, 0);
   ASSERT_EQ((int)pm.gpio_wakes, 0);
@@ -618,6 +621,100 @@ STEST(tx_power_comes_from_nvs_with_a_default_of_17_dbm_and_is_limited_to_the_mod
     ASSERT_GE((int)sim::airLog.size(), 1);
     if (!sim::airLog.empty()) ASSERT_EQ(sim::airLog[0].txPowerDbm, want);
   }
+}
+
+
+// ============================================================================ watchdog и ниска батерия
+// RTC паметта (състоянието "ниска батерия") оцелява между тестовете в един процес: тестът започва от изчистено състояние
+static void batteryIs(int mv) {
+  board_battery_is_low(4000);                                      // над BATT_RESUME_MV: изчиства запомненото състояние
+  sim::adc.vbatMv = mv;
+}
+static void withBattery() { sim::nvs.setU8("bat", 1); }
+
+STEST(both_executor_tasks_are_under_the_task_watchdog_and_it_never_fires) {
+  setup();
+  bootExec();
+  sim::run_for_ms(1000);
+  sim::TwdtInfo w = sim::twdt_info();
+  ASSERT_EQ(w.subscribed, 2);                                      // exec_radio и exec_cmd
+  ASSERT_EQ((int)w.timeoutMs, 120000);
+  ASSERT_TRUE(w.panic);
+  sim::run_for_ms(600000);                                         // 10 минути без команди: и двете задачи се обаждат на всеки <= 60 s
+  ASSERT_EQ(sim::twdt_info().expiries, 0);
+  ASSERT_GE(sim::twdt_info().resets, 18);
+  ASSERT_FALSE(sim::restarted());
+}
+
+STEST(low_battery_at_boot_sleeps_the_radio_holds_all_pins_low_and_deep_sleeps_10_minutes) {
+  setup();
+  withBattery();
+  batteryIs(3300);
+  bootExec();
+  sim::run_for_ms(3000);
+  ASSERT_TRUE(sim::deep_slept());
+  ASSERT_EQ((long)sim::deep_sleep_us(), (long)BATT_LOW_SLEEP_US);
+  ASSERT_EQ(sim::radio.mode(), 0);                                 // радиото е в sleep, не остава да приема (~5 mA)
+  for (int pin : {PIN_V01, PIN_P01, IFACE_PWR_EN_GPIO, BATT_DIV_EN_GPIO}) {
+    ASSERT_TRUE(sim::gpio.pins[pin].held);                         // нивото е заключено за съня
+    ASSERT_FALSE(pinHigh(pin));
+  }
+  ASSERT_EQ(sim::adc.readsDividerOff, 0);                          // делителят е бил включен през цялото измерване
+  ASSERT_GE(sim::adc.reads, 1);
+  ASSERT_EQ(sim::adc.unitsOpen, 0);                                // АЦП единицата е освободена
+  ASSERT_EQ((int)sim::airLog.size(), 0);                           // нищо не е предадено
+  batteryIs(3900);
+}
+
+STEST(low_battery_found_by_a_heartbeat_sleeps_the_radio_and_the_device) {
+  setup();
+  withBattery();
+  batteryIs(3900);
+  bootExec();
+  sim::run_for_ms(1000);
+  ASSERT_FALSE(sim::deep_slept());
+  ASSERT_TRUE(sim::radio.listening());
+  sim::adc.vbatMv = 3300;
+  sim::run_for_ms(6 * 60 * 1000);                                  // heartbeat е най-късно на ~5 минути
+  ASSERT_TRUE(sim::deep_slept());
+  ASSERT_EQ((long)sim::deep_sleep_us(), (long)BATT_LOW_SLEEP_US);
+  ASSERT_EQ(sim::radio.mode(), 0);
+  for (int pin : {PIN_V01, PIN_P01, IFACE_PWR_EN_GPIO}) { ASSERT_TRUE(sim::gpio.pins[pin].held); ASSERT_FALSE(pinHigh(pin)); }
+  batteryIs(3900);
+}
+
+STEST(battery_hysteresis_keeps_the_executor_asleep_below_3_5_V_and_it_resumes_above) {
+  setup();
+  withBattery();
+  batteryIs(3300);
+  bootExec();
+  sim::run_for_ms(3000);
+  ASSERT_TRUE(sim::deep_slept());
+  sim::adc.vbatMv = 3450;                                          // между 3.4 и 3.5 V: още не продължава
+  sim::reboot();
+  bootExec();
+  sim::run_for_ms(3000);
+  ASSERT_TRUE(sim::deep_slept());
+  ASSERT_EQ(sim::radio.mode(), 0);
+  sim::adc.vbatMv = 3550;                                          // над 3.5 V: нормална работа
+  sim::reboot();
+  bootExec();
+  sim::run_for_ms(3000);
+  ASSERT_FALSE(sim::deep_slept());
+  ASSERT_TRUE(sim::radio.listening());
+  ASSERT_TRUE(pinHigh(IFACE_PWR_EN_GPIO));                         // интерфейсите са включени
+  for (int pin : {PIN_V01, PIN_P01, IFACE_PWR_EN_GPIO, BATT_DIV_EN_GPIO}) ASSERT_FALSE(sim::gpio.pins[pin].held);   // заключването е свалено
+  batteryIs(3900);
+}
+
+STEST(without_the_battery_option_the_adc_is_never_touched) {
+  setup();
+  batteryIs(3300);
+  bootExec();
+  sim::run_for_ms(6 * 60 * 1000);
+  ASSERT_FALSE(sim::deep_slept());
+  ASSERT_EQ(sim::adc.reads, 0);
+  batteryIs(3900);
 }
 
 int main() { return runAllTests(); }

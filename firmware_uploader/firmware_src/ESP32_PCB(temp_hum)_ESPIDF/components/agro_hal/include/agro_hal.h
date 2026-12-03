@@ -68,12 +68,19 @@ void hal_restart(void) __attribute__((noreturn));
 // устройството да остане тихо "живо" без функция.
 void hal_fatal_restart(const char *what) __attribute__((noreturn));
 bool hal_woke_from_deep_sleep(void);
+// true, ако предишният рестарт е от watchdog (task, прекъсване, друг) или срив (panic): не е включване на захранването,
+// дълбок сън или софтуерен рестарт. Sensor по това решава да не започва нов цикъл веднага.
+bool hal_reset_was_fault(void);
 
-// Task watchdog на ESP-IDF за приложения без самостоятелна настройка (executor, repeater): рестарт (panic) при липса на
+// Task watchdog на ESP-IDF за приложения без самостоятелна настройка (executor, executor_wifi, sensor): рестарт (panic) при липса на
 // "храна" за timeout_ms. Idle задачите не се наблюдават (автоматичният лек сън). Наблюдаваната задача вика
 // esp_task_wdt_add(NULL) и после esp_task_wdt_reset() на всяка обиколка; чакането ѝ е ограничено до AGRO_TASK_WAKE_MAX_MS.
 #define AGRO_TASK_WDT_TIMEOUT_MS  UINT32_C(30000)
 #define AGRO_TASK_WAKE_MAX_MS     UINT32_C(5000)
+// executor (LoRa, на батерия): задачите се обаждат веднъж на минута, за да не будят чипа излишно от лекия сън; зависване
+// се хваща до 2 минути. repeater-ът НЯМА task watchdog: замълчаването му (липсващ heartbeat) се вижда от сървъра.
+#define AGRO_EXEC_WAKE_MAX_MS     UINT32_C(60000)
+#define AGRO_EXEC_WDT_TIMEOUT_MS  UINT32_C(120000)
 bool hal_task_wdt_start(uint32_t timeout_ms);        // причина на рестарта = събуждане от дълбок сън
 
 #endif

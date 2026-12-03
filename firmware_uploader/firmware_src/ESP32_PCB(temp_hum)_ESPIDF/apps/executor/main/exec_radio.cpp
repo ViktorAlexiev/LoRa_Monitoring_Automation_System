@@ -410,7 +410,7 @@ static void hbTimerCb(void *) {
 void exec_radio_task(void *) {
   s.task = xTaskGetCurrentTaskHandle();
 
-  esp_task_wdt_add(nullptr);   // от тук задачата трябва да "храни" watchdog-а (мъртъв радио чип -> рестарт след 30 s)
+  esp_task_wdt_add(nullptr);   // от тук задачата трябва да "храни" watchdog-а (мъртъв радио чип -> рестарт след 120 s)
   RadioParams p;
   p.freqHz = s.cfg->freqHz;
   p.sf = s.cfg->sf;
@@ -436,7 +436,7 @@ void exec_radio_task(void *) {
     HAL_STACK_PROBE();
     uint32_t w = exec_radio_service();
     ESP_LOGD(TAG, "следващо събуждане след %" PRIu32 " ms", (uint32_t)w);
-    if (w > AGRO_TASK_WAKE_MAX_MS) w = AGRO_TASK_WAKE_MAX_MS;   // task watchdog: събужда се поне веднъж на 5 s
+    if (w > AGRO_EXEC_WAKE_MAX_MS) w = AGRO_EXEC_WAKE_MAX_MS;   // task watchdog: събужда се поне веднъж на 60 s
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(w));
     esp_task_wdt_reset();
   }

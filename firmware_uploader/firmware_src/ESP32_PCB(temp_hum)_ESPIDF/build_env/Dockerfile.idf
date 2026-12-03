@@ -1,0 +1,11 @@
+# Малък образ с предпоставките на ESP-IDF (git, cmake, ninja, python). Самият ESP-IDF, компилаторите и Python
+# средата НЕ са в образа: инсталират се в папка на хоста, монтирана като /esp (виж install_idf.sh), за да не заемат
+# място на диска с Docker.
+#   docker build -t agro-idf -f build_env/Dockerfile.idf build_env      (build_firmware.py го прави сам)
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git wget flex bison gperf python3 python3-pip python3-venv cmake ninja-build ccache \
+      libffi-dev libssl-dev dfu-util libusb-1.0-0 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /work

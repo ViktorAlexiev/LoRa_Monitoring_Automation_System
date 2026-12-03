@@ -100,8 +100,7 @@ STEST(setup_configures_the_chip_for_the_network_and_leaves_it_in_standby) {
   ASSERT_EQ(m.ocpMilliamps(), 140);                                // RadioLib оставя 60 mA - малко за +17..+22 dBm
   ASSERT_TRUE(m.dio2RfSwitch());
   ASSERT_EQ(m.regulatorMode(), 1);                                 // DC-DC
-  ASSERT_TRUE(m.tcxoEnabled());                                    // модулът по подразбиране е с TCXO (board_pins.h)
-  ASSERT_EQ(m.tcxoVoltageCode(), 0);                               // 1.6 V
+  ASSERT_FALSE(m.tcxoEnabled());                                   // Ra-01S е с кварц: DIO3 не захранва TCXO
   ASSERT_EQ(m.resets, 1);
   expectClean();
 }
@@ -146,51 +145,47 @@ STEST(frequency_is_set_within_a_few_tens_of_hz_across_the_433_band) {
   printf("    най-голямо отклонение на честотата: %ld Hz\n", worst);
 }
 
-STEST(tx_power_is_clamped_to_the_module_maximum_and_every_valid_value_is_accepted) {
-  ASSERT_EQ((int)radio_clamp_tx_power(100), (int)LORA_TX_POWER_MAX_DBM);
-  ASSERT_EQ((int)radio_clamp_tx_power(23), (int)LORA_TX_POWER_MAX_DBM);
+STEST(tx_power_is_clamped_to_the_regulatory_limit_and_every_valid_value_is_accepted) {
+  ASSERT_EQ((int)radio_clamp_tx_power(100), (int)LORA_TX_POWER_LIMIT_DBM);
+  ASSERT_EQ((int)radio_clamp_tx_power(23), (int)LORA_TX_POWER_LIMIT_DBM);
   ASSERT_EQ((int)radio_clamp_tx_power(-100), (int)LORA_TX_POWER_MIN_DBM);
   for (int d = -128; d <= 127; d++) {
     int c = radio_clamp_tx_power(d);
-    ASSERT_TRUE(c >= LORA_TX_POWER_MIN_DBM && c <= LORA_TX_POWER_MAX_DBM);
-    if (d >= LORA_TX_POWER_MIN_DBM && d <= LORA_TX_POWER_MAX_DBM) ASSERT_EQ(c, d);   // в границите не се пипа
+    ASSERT_TRUE(c >= LORA_TX_POWER_MIN_DBM && c <= LORA_TX_POWER_LIMIT_DBM);
+    if (d >= LORA_TX_POWER_MIN_DBM && d <= LORA_TX_POWER_LIMIT_DBM) ASSERT_EQ(c, d);   // в границите не се пипа
   }
   // чипът получава ИСТИНСКИ настройка за всяка стойност в границите; извън тях - същата като на границата
   int distinct = 0, prev = 999;
   int atMax = 0, atMin = 0;
-  for (int d = LORA_TX_POWER_MIN_DBM; d <= LORA_TX_POWER_MAX_DBM; d++) {
+  for (int d = LORA_TX_POWER_MIN_DBM; d <= LORA_TX_POWER_LIMIT_DBM; d++) {
     sim::reset();
     ASSERT_TRUE(doSetup(433000000, 7, 125000, (int8_t)d));
     int pw = sim::radio.txPowerDbm();
     if (pw != prev) distinct++;
     prev = pw;
-    if (d == LORA_TX_POWER_MAX_DBM) atMax = pw;
+    if (d == LORA_TX_POWER_LIMIT_DBM) atMax = pw;
     if (d == LORA_TX_POWER_MIN_DBM) atMin = pw;
-    ASSERT_TRUE(pw >= -9 && pw <= 22);
+    ASSERT_TRUE(pw >= -9 && pw <= 22);                              // диапазонът на самия чип (RadioLib може да коригира за PA)
     expectClean();
   }
   ASSERT_TRUE(distinct > 10);
   sim::reset();
   ASSERT_TRUE(doSetup(433000000, 7, 125000, 100));
   ASSERT_EQ(sim::radio.txPowerDbm(), atMax);                       // 100 dBm -> както максимума
-  ASSERT_TRUE(sim::log_contains("извън границите на модула"));
+  ASSERT_TRUE(sim::log_contains("извън границите"));                 // "(модул/регулатор)"
   sim::reset();
   ASSERT_TRUE(doSetup(433000000, 7, 125000, -100));
   ASSERT_EQ(sim::radio.txPowerDbm(), atMin);
 }
 
-STEST(a_module_with_a_crystal_instead_of_a_tcxo_recovers_by_itself) {
-  sim::radio.xtalModule = true;                                    // board_pins.h казва TCXO 1.6 V, а модулът е с кварц
-  ASSERT_TRUE(doSetup());                                          // RadioLib хваща грешката на осцилатора и преминава на XTAL
-  ASSERT_FALSE(sim::radio.tcxoEnabled());
-  ASSERT_EQ(sim::radio.packetType(), 1);
-  ASSERT_EQ(sim::radio.sf(), 7);
-  // и работи: предаване и приемане
-  ASSERT_TRUE(sim::radio.listening() == false);
+STEST(the_crystal_module_transmits_without_ever_enabling_a_tcxo) {
+  ASSERT_TRUE(doSetup());
   static bool txOk;
   runAsTask([] { txOk = radio_transmit((const uint8_t *)"0123456789", 10); }, 2000);
   ASSERT_TRUE(txOk);
   ASSERT_EQ((int)sim::radio.tx.size(), 1);
+  ASSERT_FALSE(sim::radio.tcxoEnabled());
+  expectClean();
 }
 
 // ============================================================================ мъртъв / закъснял / заключен чип

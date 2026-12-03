@@ -314,7 +314,7 @@ STEST(wifi_outage_then_recovery_restores_service_without_restart) {
   sim::run_for_ms(30000);
   ASSERT_FALSE(sim::broker.connected);
   sim::wifi.apUp = true;
-  sim::run_for_ms(30000);
+  sim::run_for_ms(80000);                                         // нарастваща пауза между опитите (до ~100 s от падането)
   ASSERT_TRUE(sim::broker.connected);
   toModule(10, cmd("E007", "P01", "A1"));
   sim::run_for_ms(300);
@@ -374,6 +374,20 @@ STEST(chaos_interleavings_give_the_same_result) {
     ASSERT_EQ((int)pubs("module_states_response").size(), 1);
     ASSERT_FALSE(sim::restarted());
   }
+}
+
+
+STEST(ew_exec_is_under_the_task_watchdog_and_it_never_fires_even_with_long_idle) {
+  setup();
+  bootEw();
+  sim::run_for_ms(900);
+  ASSERT_EQ(sim::twdt_info().subscribed, 1);                      // ew_exec
+  ASSERT_EQ((int)sim::twdt_info().timeoutMs, 30000);
+  ASSERT_TRUE(sim::twdt_info().panic);                            // рестарт, не само предупреждение
+  sim::run_for_ms(600000);                                        // 10 минути без команди: чакането е ограничено до 5 s
+  ASSERT_EQ(sim::twdt_info().expiries, 0);
+  ASSERT_GE(sim::twdt_info().resets, 100);
+  ASSERT_FALSE(sim::restarted());
 }
 
 int main() { return runAllTests(); }

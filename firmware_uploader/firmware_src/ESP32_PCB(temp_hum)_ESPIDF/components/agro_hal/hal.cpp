@@ -150,3 +150,8 @@ bool hal_task_wdt_start(uint32_t timeout_ms) {
 bool hal_woke_from_deep_sleep(void) {
   return esp_reset_reason() == ESP_RST_DEEPSLEEP;
 }
+
+bool hal_reset_was_fault(void) {
+  esp_reset_reason_t r = esp_reset_reason();
+  return r == ESP_RST_TASK_WDT || r == ESP_RST_INT_WDT || r == ESP_RST_WDT || r == ESP_RST_PANIC;
+}

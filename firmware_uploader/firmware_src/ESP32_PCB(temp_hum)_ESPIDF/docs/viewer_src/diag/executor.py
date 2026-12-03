@@ -8,9 +8,9 @@ def build():
     L2x, L2w = 1410, 250
     L3x, L3w = 1720, 620
     D.lane(L0x, L0w, "Услуги и хардуер")
-    D.lane(L1x, L1w, "Задача exec_radio (ядро 1, приоритет 6): единственият собственик на радиото")
+    D.lane(L1x, L1w, "Задача exec_radio (без закачане към ядро, приоритет 6): единственият собственик на радиото")
     D.lane(L2x, L2w, "Опашки")
-    D.lane(L3x, L3w, "Задача exec_cmd (ядро 1, приоритет 5)")
+    D.lane(L3x, L3w, "Задача exec_cmd (без закачане към ядро, приоритет 5)")
 
     D.stack(L1x, L1w, 70, [
         ("F0", "app_main(): старт на приложението", [
@@ -20,8 +20,8 @@ def build():
             "4  няма id или ключ → return (радиото не стартира, консуматорите остават OFF)",
             "5  cmdQ = xQueueCreate(8, CommandPacket);  ackInQ = xQueueCreate(8, AckReq)",
             "6  exec_radio_reset(): s = State()  (чисто начално състояние)",
-            "7  xTaskCreatePinnedToCore(exec_radio_task, стек 5120 B, приоритет 6, ядро 1)",
-            "8  exec_cmd_init() + xTaskCreatePinnedToCore(exec_cmd_task, 3072 B, приоритет 5, ядро 1)",
+            "7  xTaskCreate(exec_radio_task, стек 5120 B, приоритет 6)",
+            "8  exec_cmd_init() + xTaskCreate(exec_cmd_task, 3072 B, приоритет 5)",
             "9  power_enable_auto_light_sleep(DIO1): честота 40–80 MHz, събуждане от GPIO (HIGH)",
         ], "init"),
         ("F1", "exec_radio_task(): старт на задачата", [

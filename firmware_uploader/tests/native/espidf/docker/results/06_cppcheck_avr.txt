@@ -1,0 +1,16 @@
+/work/firmware_src/avr/executor/ceiling_counter.h:22:style:noConstructor:The class 'CeilingCounter' does not declare a constructor although it has private member variables which likely require initialization.
+/work/firmware_src/avr/executor/radio_io.cpp:155:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/executor/radio_io.cpp:226:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/executor/radio_io.cpp:351:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/gateway/lora_handlers.cpp:202:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/gateway/lora_handlers.cpp:211:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/gateway/lora_handlers.cpp:214:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/gateway/lora_handlers.cpp:225:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/gateway/lora_handlers.cpp:262:style:constParameterPointer:Parameter 'topic' can be declared as pointer to const
+/work/firmware_src/avr/gateway/wifi_mqtt.cpp:133:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/repeater/ceiling_counter.h:22:style:noConstructor:The class 'CeilingCounter' does not declare a constructor although it has private member variables which likely require initialization.
+/work/firmware_src/avr/repeater/radio_io.cpp:189:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/sensor/ceiling_counter.h:22:style:noConstructor:The class 'CeilingCounter' does not declare a constructor although it has private member variables which likely require initialization.
+/work/firmware_src/avr/sensor/radio_tx.cpp:79:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/sensor/radio_tx.cpp:80:style:cstyleCast:C-style pointer casting
+/work/firmware_src/avr/executor/packets.h:8:error:ctuOneDefinitionRuleViolation:The one definition rule is violated, different classes/structs have the same name 'CommandPacket'

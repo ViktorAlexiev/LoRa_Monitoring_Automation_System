@@ -39,5 +39,10 @@ esp_err_t gpio_wakeup_enable(gpio_num_t pin, gpio_int_type_t type);
 esp_err_t gpio_set_intr_type(gpio_num_t pin, gpio_int_type_t type);
 esp_err_t gpio_isr_handler_remove(gpio_num_t pin);
 esp_err_t gpio_set_pull_mode(gpio_num_t pin, gpio_pull_mode_t mode);
+// заключване на нивото на пина (запазва се и в дълбок сън, ако е включено gpio_deep_sleep_hold_en)
+esp_err_t gpio_hold_en(gpio_num_t pin);
+esp_err_t gpio_hold_dis(gpio_num_t pin);
+void gpio_deep_sleep_hold_en(void);
+void gpio_deep_sleep_hold_dis(void);
 
 #endif

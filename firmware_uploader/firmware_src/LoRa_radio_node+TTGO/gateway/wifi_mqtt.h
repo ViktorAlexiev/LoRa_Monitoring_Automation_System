@@ -6,7 +6,8 @@
 
 #define WIFI_RETRY_TIMEOUT_MS   (2UL*60UL*1000UL)
 #define MQTT_RETRY_TIMEOUT_MS   (2UL*60UL*1000UL)
-#define RECONNECT_ATTEMPT_MS    5000UL
+#define RECONNECT_ATTEMPT_MS    5000UL    // първата пауза преди повторен опит за Wi-Fi (и постоянната за MQTT)
+#define RECONNECT_MAX_MS        60000UL   // Wi-Fi: паузата расте 5, 10, 20, 40, 60 s (със случайно разместване до +-25%)
 #define GW_HEARTBEAT_INTERVAL_MS (30UL*1000UL)
 
 extern const char* TOPIC_SENSORS;

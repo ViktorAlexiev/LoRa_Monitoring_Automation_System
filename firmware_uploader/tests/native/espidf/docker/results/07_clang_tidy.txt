@@ -1,0 +1,195 @@
+5789 warnings generated.
+5605 warnings generated.
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:16:3: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   16 |   snprintf(r->reason, sizeof(r->reason), "%s", why);
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:16:3: note: cast the expression to void to silence this warning
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:120:5: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+  120 |     snprintf(why, sizeof(why), "невалидна мощност txp (допустимо %" PRId32 "..%" PRId32 " dBm)", (int32_t)LORA_TX_POWER_MIN_DBM, (int32_t)LORA_TX_POWER_LIMIT_DBM);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:120:5: note: cast the expression to void to silence this warning
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:147:7: warning: Call to function 'strcpy' is insecure as it does not provide bounding of the memory buffer. Replace unbounded copy functions with analogous functions that support length arguments such as 'strlcpy'. CWE-119 [clang-analyzer-security.insecureAPI.strcpy]
+  147 |       strcpy(cIds[numConsumers], cid);
+      |       ^~~~~~
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:147:7: note: Call to function 'strcpy' is insecure as it does not provide bounding of the memory buffer. Replace unbounded copy functions with analogous functions that support length arguments such as 'strlcpy'. CWE-119
+  147 |       strcpy(cIds[numConsumers], cid);
+      |       ^~~~~~
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:175:3: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+  175 |   snprintf(mqttPort, sizeof(mqttPort), "%" PRIu32, (uint32_t)port);
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:175:3: note: cast the expression to void to silence this warning
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:192:7: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+  192 |       snprintf(kId, sizeof(kId), "c%" PRIu32 "i", (uint32_t)i);
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:192:7: note: cast the expression to void to silence this warning
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:193:7: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+  193 |       snprintf(kPin, sizeof(kPin), "c%" PRIu32 "p", (uint32_t)i);
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_cfg/cfg_parse.cpp:193:7: note: cast the expression to void to silence this warning
+1068 warnings generated.
+957 warnings generated.
+1127 warnings generated.
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:36:16: warning: The value '9' provided to the cast expression is not in the valid range of values for the enum [clang-analyzer-optin.core.EnumCastOutOfRange]
+   36 |   pinOutputLow((gpio_num_t)IFACE_PWR_EN_GPIO);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fake_idf/driver/gpio.h:8:9: note: enum declared here
+    8 | typedef enum : int { GPIO_NUM_NC = -1, GPIO_NUM_0 = 0, GPIO_NUM_1 = 1 } gpio_num_t;
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:36:16: note: The value '9' provided to the cast expression is not in the valid range of values for the enum
+   36 |   pinOutputLow((gpio_num_t)IFACE_PWR_EN_GPIO);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:37:16: warning: The value '8' provided to the cast expression is not in the valid range of values for the enum [clang-analyzer-optin.core.EnumCastOutOfRange]
+   37 |   pinOutputLow((gpio_num_t)BATT_DIV_EN_GPIO);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fake_idf/driver/gpio.h:8:9: note: enum declared here
+    8 | typedef enum : int { GPIO_NUM_NC = -1, GPIO_NUM_0 = 0, GPIO_NUM_1 = 1 } gpio_num_t;
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:37:16: note: The value '8' provided to the cast expression is not in the valid range of values for the enum
+   37 |   pinOutputLow((gpio_num_t)BATT_DIV_EN_GPIO);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:42:18: warning: The value '9' provided to the cast expression is not in the valid range of values for the enum [clang-analyzer-optin.core.EnumCastOutOfRange]
+   42 |   gpio_set_level((gpio_num_t)IFACE_PWR_EN_GPIO, on ? 1 : 0);
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fake_idf/driver/gpio.h:8:9: note: enum declared here
+    8 | typedef enum : int { GPIO_NUM_NC = -1, GPIO_NUM_0 = 0, GPIO_NUM_1 = 1 } gpio_num_t;
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:42:18: note: The value '9' provided to the cast expression is not in the valid range of values for the enum
+   42 |   gpio_set_level((gpio_num_t)IFACE_PWR_EN_GPIO, on ? 1 : 0);
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:49:16: warning: The value '9' provided to the cast expression is not in the valid range of values for the enum [clang-analyzer-optin.core.EnumCastOutOfRange]
+   49 |   gpio_hold_en((gpio_num_t)IFACE_PWR_EN_GPIO);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fake_idf/driver/gpio.h:8:9: note: enum declared here
+    8 | typedef enum : int { GPIO_NUM_NC = -1, GPIO_NUM_0 = 0, GPIO_NUM_1 = 1 } gpio_num_t;
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:49:16: note: The value '9' provided to the cast expression is not in the valid range of values for the enum
+   49 |   gpio_hold_en((gpio_num_t)IFACE_PWR_EN_GPIO);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:50:16: warning: The value '8' provided to the cast expression is not in the valid range of values for the enum [clang-analyzer-optin.core.EnumCastOutOfRange]
+   50 |   gpio_hold_en((gpio_num_t)BATT_DIV_EN_GPIO);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fake_idf/driver/gpio.h:8:9: note: enum declared here
+    8 | typedef enum : int { GPIO_NUM_NC = -1, GPIO_NUM_0 = 0, GPIO_NUM_1 = 1 } gpio_num_t;
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:50:16: note: The value '8' provided to the cast expression is not in the valid range of values for the enum
+   50 |   gpio_hold_en((gpio_num_t)BATT_DIV_EN_GPIO);
+      |                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:129:20: warning: The value '8' provided to the cast expression is not in the valid range of values for the enum [clang-analyzer-optin.core.EnumCastOutOfRange]
+  129 |     gpio_set_level((gpio_num_t)BATT_DIV_EN_GPIO, 1);          // делителят се включва САМО за измерването
+      |                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fake_idf/driver/gpio.h:8:9: note: enum declared here
+    8 | typedef enum : int { GPIO_NUM_NC = -1, GPIO_NUM_0 = 0, GPIO_NUM_1 = 1 } gpio_num_t;
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:109:7: note: Assuming the condition is false
+  109 |   if (adc_oneshot_io_to_channel(BATT_ADC_GPIO, &unit, &chan) != ESP_OK) {
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:109:3: note: Taking false branch
+  109 |   if (adc_oneshot_io_to_channel(BATT_ADC_GPIO, &unit, &chan) != ESP_OK) {
+      |   ^
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:117:7: note: Assuming the condition is false
+  117 |   if (adc_oneshot_new_unit(&uc, &adc) != ESP_OK) {
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:117:3: note: Taking false branch
+  117 |   if (adc_oneshot_new_unit(&uc, &adc) != ESP_OK) {
+      |   ^
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:127:7: note: Assuming the condition is true
+  127 |   if (adc_oneshot_config_channel(adc, chan, &cc) == ESP_OK) {
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:127:3: note: Taking true branch
+  127 |   if (adc_oneshot_config_channel(adc, chan, &cc) == ESP_OK) {
+      |   ^
+/work/firmware_src/esp/components/agro_hal/board_power.cpp:129:20: note: The value '8' provided to the cast expression is not in the valid range of values for the enum
+  129 |     gpio_set_level((gpio_num_t)BATT_DIV_EN_GPIO, 1);          // делителят се включва САМО за измерването
+      |                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+16297 warnings generated.
+17719 warnings generated.
+1615 warnings generated.
+2634 warnings generated.
+/work/firmware_src/esp/components/agro_core/json_util.cpp:133:3: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+  133 |   snprintf(t, sizeof(t), "%s%" PRId32 ".%02" PRId32, hundredths < 0 ? "-" : "", (int32_t)(a / 100), (int32_t)(a % 100));
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_core/json_util.cpp:133:3: note: cast the expression to void to silence this warning
+954 warnings generated.
+1093 warnings generated.
+1648 warnings generated.
+1030 warnings generated.
+/work/firmware_src/esp/components/agro_core/channel_access.cpp:23:3: warning: switching on non-enum value without default case may not cover all cases [bugprone-switch-missing-default-case]
+   23 |   switch (ca->state) {
+      |   ^
+2791 warnings generated.
+/work/firmware_src/esp/components/agro_core/consumers.cpp:19:5: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   19 |     snprintf(kId, sizeof(kId), "c%" PRIu32 "i", (uint32_t)i);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_core/consumers.cpp:19:5: note: cast the expression to void to silence this warning
+/work/firmware_src/esp/components/agro_core/consumers.cpp:20:5: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   20 |     snprintf(kPin, sizeof(kPin), "c%" PRIu32 "p", (uint32_t)i);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/components/agro_core/consumers.cpp:20:5: note: cast the expression to void to silence this warning
+2650 warnings generated.
+1825 warnings generated.
+1211 warnings generated.
+18897 warnings generated.
+/work/firmware_src/esp/apps/executor/main/exec_radio.cpp:127:7: warning: switching on non-enum value without default case may not cover all cases [bugprone-switch-missing-default-case]
+  127 |       switch (s.txKind) {
+      |       ^
+1804 warnings generated.
+/work/firmware_src/esp/apps/sensor/main/sensors_io.cpp:15:27: warning: macro replacement list should be enclosed in parentheses [bugprone-macro-parentheses]
+   15 | #define SHT31_TEMP_MIN_C  -41.0f
+      |                           ^     
+      |                           (     )
+1711 warnings generated.
+5787 warnings generated.
+/work/firmware_src/esp/apps/sensor/main/sensor_tx.cpp:82:11: warning: Although the value stored to 'r' is used in the enclosing expression, the value is never actually read from 'r' [clang-analyzer-deadcode.DeadStores]
+   82 |   while ((r = channelAccessPoll(&ca, hal_millis(), channelActive, channelRandom)) == CH_WAIT) {
+      |           ^   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/apps/sensor/main/sensor_tx.cpp:82:11: note: Although the value stored to 'r' is used in the enclosing expression, the value is never actually read from 'r'
+   82 |   while ((r = channelAccessPoll(&ca, hal_millis(), channelActive, channelRandom)) == CH_WAIT) {
+      |           ^   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1107 warnings generated.
+5655 warnings generated.
+/work/firmware_src/esp/apps/executor_wifi/main/ew_logic.cpp:28:65: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   28 | void ew_lwt_topic(const EwConfig *cfg, char *out, size_t cap) { snprintf(out, cap, "executors/%s/lwt", cfg->id); }
+      |                                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/apps/executor_wifi/main/ew_logic.cpp:28:65: note: cast the expression to void to silence this warning
+/work/firmware_src/esp/apps/executor_wifi/main/ew_logic.cpp:30:3: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   30 |   snprintf(out, cap, "{\"id\":\"%s\",\"online\":%s}", cfg->id, online ? "true" : "false");
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/apps/executor_wifi/main/ew_logic.cpp:30:3: note: cast the expression to void to silence this warning
+/work/firmware_src/esp/apps/executor_wifi/main/ew_logic.cpp:46:3: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   46 |   snprintf(comHex, sizeof(comHex), "%02" PRIX32, (uint32_t)com);
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/apps/executor_wifi/main/ew_logic.cpp:46:3: note: cast the expression to void to silence this warning
+4642 warnings generated.
+1240 warnings generated.
+2594 warnings generated.
+/work/firmware_src/esp/apps/config/main/config_app.cpp:41:5: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   41 |     snprintf(out, sizeof(out), "NACK:%s", r.reason);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/apps/config/main/config_app.cpp:41:5: note: cast the expression to void to silence this warning
+1964 warnings generated.
+/work/firmware_src/esp/apps/config/main/app_main.cpp:13:3: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   13 |   fflush(stdout);
+      |   ^~~~~~~~~~~~~~
+/work/firmware_src/esp/apps/config/main/app_main.cpp:13:3: note: cast the expression to void to silence this warning
+1711 warnings generated.
+1144 warnings generated.
+5754 warnings generated.
+5755 warnings generated.
+/work/firmware_src/esp/apps/gateway/main/gw_radio.cpp:94:68: warning: result of multiplication in type 'int' is used as a pointer offset after an implicit widening conversion to type 'ptrdiff_t' [bugprone-implicit-widening-of-multiplication-result]
+   94 |       for (int32_t i = 0; i < 4; i++) m.v[i] = (int16_t)((uint16_t)plaintext[2 * i] | ((uint16_t)plaintext[2 * i + 1] << 8));
+      |                                                                    ^
+/work/firmware_src/esp/apps/gateway/main/gw_radio.cpp:94:78: note: make conversion explicit to silence this warning
+    6 |       for (int32_t i = 0; i < 4; i++) m.v[i] = (int16_t)((uint16_t)plaintext[2 * i] | ((uint16_t)plaintext[2 * i + 1] << 8));
+      |                                                                              ^~~~~
+      |                                                                              static_cast<ptrdiff_t>( )
+/work/firmware_src/esp/apps/gateway/main/gw_radio.cpp:94:78: note: perform multiplication in a wider type
+   94 |       for (int32_t i = 0; i < 4; i++) m.v[i] = (int16_t)((uint16_t)plaintext[2 * i] | ((uint16_t)plaintext[2 * i + 1] << 8));
+      |                                                                              ^    
+      |                                                                              static_cast<ptrdiff_t>( )
+4675 warnings generated.
+5620 warnings generated.
+/work/firmware_src/esp/apps/gateway/main/gw_logic.cpp:73:3: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   73 |   snprintf(comHex, sizeof(comHex), "%02" PRIX32, (uint32_t)com);
+      |   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/work/firmware_src/esp/apps/gateway/main/gw_logic.cpp:73:3: note: cast the expression to void to silence this warning
+1211 warnings generated.

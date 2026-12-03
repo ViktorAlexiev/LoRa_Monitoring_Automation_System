@@ -30,7 +30,7 @@ namespace {
 
 // ======================================================================= event loop
 struct Handler { esp_event_base_t base; int32_t id; esp_event_handler_t fn; void *arg; };
-struct Event { esp_event_base_t base; int32_t id; };
+struct Event { esp_event_base_t base; int32_t id; uint8_t reason; };
 std::vector<Handler> g_handlers;
 std::deque<Event> g_events;
 TaskHandle_t g_evTask = nullptr;
@@ -44,14 +44,19 @@ void eventTaskMain(void *) {
       g_events.pop_front();
       std::vector<Handler> hs = g_handlers;
       for (auto &h : hs) {
-        if (h.base == e.base && (h.id == ESP_EVENT_ANY_ID || h.id == e.id)) h.fn(h.arg, e.base, e.id, nullptr);
+        if (h.base == e.base && (h.id == ESP_EVENT_ANY_ID || h.id == e.id)) {
+          wifi_event_sta_disconnected_t d = {};
+          d.reason = e.reason;
+          bool disc = e.base == WIFI_EVENT && e.id == WIFI_EVENT_STA_DISCONNECTED;
+          h.fn(h.arg, e.base, e.id, disc ? (void *)&d : nullptr);
+        }
       }
     }
   }
 }
 
-void postEvent(esp_event_base_t base, int32_t id) {
-  g_events.push_back({base, id});
+void postEvent(esp_event_base_t base, int32_t id, uint8_t reason = 0) {
+  g_events.push_back({base, id, reason});
   if (g_evTask) sim_notify_from_isr(g_evTask);
 }
 
@@ -150,7 +155,7 @@ void WifiFake::dropLink() {
   bool was = connected;
   connected = false;
   broker.dropConnection();
-  if (was || started) postEvent(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED);
+  if (was || started) postEvent(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, failReason ? failReason : 200);
 }
 
 void BrokerFake::dropConnection() {
@@ -242,15 +247,18 @@ esp_err_t esp_wifi_set_ps(wifi_ps_type_t t) { sim::wifi.psMode = (int)t; return 
 esp_err_t esp_wifi_connect(void) {
   using namespace sim;
   wifi.connectCalls++;
+  wifi.connectAtUs.push_back(now_us());
   if (!wifi.started) return ESP_ERR_INVALID_STATE;
   bool ok = wifi.apUp && wifi.cfgSsid == wifi.ssid && wifi.cfgPass == wifi.pass;
   if (ok) {
     at_after_ms(wifi.gotIpDelayMs, [] {
       if (sim::wifi.apUp) { sim::wifi.connected = true; postEvent(IP_EVENT, IP_EVENT_STA_GOT_IP); }
-      else postEvent(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED);
+      else postEvent(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, sim::wifi.failReason ? sim::wifi.failReason : 201);
     });
   } else {
-    at_after_ms(1500, [] { postEvent(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED); });
+    // няма мрежа/точка = 201, грешна парола = 202 (както казва ESP-IDF)
+    uint8_t why = sim::wifi.failReason ? sim::wifi.failReason : ((wifi.apUp && wifi.cfgSsid == wifi.ssid) ? 202 : 201);
+    at_after_ms(1500, [why] { postEvent(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, why); });
   }
   return ESP_OK;
 }
@@ -296,6 +304,11 @@ int esp_mqtt_client_subscribe(esp_mqtt_client_handle_t, const char *topic, int q
   if (!sim::broker.connected) return -1;
   sim::broker.subs.push_back({topic, qos, sim::broker.connCount});
   return g_msgId++;
+}
+
+// enqueue само записва съобщението за задачата на клиента и не блокира; за симулатора е същото като publish
+int esp_mqtt_client_enqueue(esp_mqtt_client_handle_t c, const char *topic, const char *data, int len, int qos, int retain, bool) {
+  return esp_mqtt_client_publish(c, topic, data, len, qos, retain);
 }
 
 int esp_mqtt_client_publish(esp_mqtt_client_handle_t, const char *topic, const char *data, int len, int qos, int retain) {

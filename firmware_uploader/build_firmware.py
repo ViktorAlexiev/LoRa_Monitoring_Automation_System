@@ -1,8 +1,9 @@
 """
 build_firmware.py
 ------------------
-Компилира всички .ino скечове в firmware_src/ чрез arduino-cli
-и слага готовите .hex (AVR) / .bin (ESP32) файлове в firmware/.
+Компилира фърмуера в firmware_src/ и слага готовите .hex (AVR) / .bin (ESP32) файлове в firmware/:
+  * ATmega + TTGO: .ino скечове чрез arduino-cli;
+  * ESP32 PCB (ESP32-S3): ESP-IDF приложенията в ESP32_PCB(temp_hum)_ESPIDF, компилирани в Docker.
 
 Изисква инсталиран arduino-cli (пътят се взима от config.ini, секция [build]).
 Изисква инсталирани cores веднъж (само първия път):
@@ -11,8 +12,12 @@ build_firmware.py
 
 Кои папки да компилира и към кой тип борд се задават в config.ini:
   [build_targets]             - ATmega LoRa radio node + TTGO gateway (firmware_src_dir)
-  [build_targets_esp32_pcb]   - ESP32 PCB (firmware_src_dir_esp32_pcb, FQBN: esp32_pcb_fqbn)
-(име_на_папка = avr / esp32_merged / esp32_app). Резултатите на ESP32 PCB отиват в firmware/esp32_pcb/.
+  [build_targets_esp32_pcb]   - ESP32 PCB (firmware_src_dir_esp32_pcb, ESP-IDF)
+(име_на_папка = avr / esp32_merged / esp32_app). Резултатите на ESP32 PCB отиват в firmware/esp32_pcb/:
+  esp32_merged = bootloader + таблица на дяловете + приложение в един файл (качва се на 0x0; това е config-фърмуерът),
+  esp32_app    = само приложението (качва се на 0x10000; настройките в NVS остават).
+ESP32 PCB изисква Docker Desktop (пуснат). Първият път сам прави образа agro-idf и инсталира ESP-IDF в Docker volume
+(тегли около 1 GB); следващите компилации ги ползват наготово.
 
 Изисква Arduino библиотеките Crypto, AES_CMAC, PubSubClient, ArduinoJson, LoRa (с public
 readRegister/writeRegister - виж cad.h) и Adafruit_SHT31.
@@ -139,6 +144,77 @@ def build_set(label, arduino_cli_path, src_root, targets, avr_fqbn, esp32_fqbn, 
     return ok_count, fail_count
 
 
+# ---------------------------------------------------------------- ESP32 PCB: ESP-IDF в Docker
+IDF_IMAGE = "agro-idf"
+IDF_VOLUME = "agro-idf"
+
+
+def _docker(args, **kw):
+    return subprocess.run(["docker"] + args, **kw)
+
+
+def ensure_idf_env(env_dir):
+    """Проверява, че Docker работи, че образът го има и че ESP-IDF е инсталиран във volume-а. Липсващото се прави."""
+    try:
+        if _docker(["info"], capture_output=True).returncode != 0:
+            print("[ГРЕШКА] Docker не отговаря. Пусни Docker Desktop и опитай пак.")
+            return False
+    except FileNotFoundError:
+        print("[ГРЕШКА] Няма команда docker. Инсталирай Docker Desktop.")
+        return False
+    if _docker(["image", "inspect", IDF_IMAGE], capture_output=True).returncode != 0:
+        print(f"[ESP-IDF] правя Docker образа {IDF_IMAGE} (еднократно)...")
+        if _docker(["build", "-t", IDF_IMAGE, "-f", os.path.join(env_dir, "Dockerfile.idf"), env_dir]).returncode != 0:
+            return False
+    check = "test -f /esp/esp-idf/.agro_cloned && ls /esp/tools/python_env/*/bin/python >/dev/null 2>&1"
+    if _docker(["run", "--rm", "-v", f"{IDF_VOLUME}:/esp", IDF_IMAGE, "bash", "-c", check], capture_output=True).returncode != 0:
+        print("[ESP-IDF] инсталирам ESP-IDF в Docker volume (еднократно, тегли около 1 GB)...")
+        if _docker(["run", "--rm", "-v", f"{IDF_VOLUME}:/esp", "-v", f"{os.path.abspath(env_dir)}:/env:ro", IDF_IMAGE,
+                    "bash", "/env/install_idf.sh"]).returncode != 0:
+            return False
+    return True
+
+
+def build_set_espidf(label, src_root, targets, out_root):
+    """Компилира ESP-IDF приложенията (по едно за всяка цел) в Docker и слага .bin файловете в out_root."""
+    print(f"=== {label}: {src_root} (ESP-IDF) -> {out_root} ===")
+    env_dir = os.path.join(src_root, "build_env")
+    if not os.path.isfile(os.path.join(env_dir, "run_idf_build.sh")):
+        print(f"[{label}] Няма {env_dir}/run_idf_build.sh")
+        return 0, 1
+    if not ensure_idf_env(env_dir):
+        return 0, 1
+    names = [t.strip() for t in targets]
+    os.makedirs(out_root, exist_ok=True)
+    ok_count = 0
+    with tempfile.TemporaryDirectory() as tmp_out:
+        # приложението "config" в ESP-IDF отговаря на целта config_esp32
+        apps = " ".join("config" if t == "config_esp32" else t for t in names)
+        _docker(["run", "--rm", "--memory", "4g", "-e", f"APPS={apps}", "-v", f"{IDF_VOLUME}:/esp",
+                 "-v", f"{os.path.abspath(src_root)}:/src:ro", "-v", f"{tmp_out}:/out", IDF_IMAGE,
+                 "bash", "/src/build_env/run_idf_build.sh"])
+        # резюмето (размери, предупреждения) и използваният sdkconfig остават до .bin файловете за проверка
+        logs = os.path.join(out_root, "build_logs")
+        os.makedirs(logs, exist_ok=True)
+        for f in os.listdir(tmp_out):
+            if f == "IDF_SUMMARY.txt" or f.startswith("sdkconfig_"):
+                shutil.copy2(os.path.join(tmp_out, f), os.path.join(logs, f))
+        for name in names:
+            built = os.path.join(tmp_out, "firmware", f"{name}.bin")
+            if not os.path.isfile(built):
+                print(f"[ГРЕШКА] {name} не се компилира")
+                log = os.path.join(tmp_out, f"idf_{'config' if name == 'config_esp32' else name}_build.log")
+                if os.path.isfile(log):
+                    with open(log, encoding="utf-8", errors="replace") as f:
+                        print("".join(f.readlines()[-30:]))
+                continue
+            dest = os.path.join(out_root, f"{name}.bin")
+            shutil.copy2(built, dest)
+            print(f"[OK] {name} -> {dest}")
+            ok_count += 1
+    return ok_count, len(names) - ok_count
+
+
 def main():
     cfg = load_config()
 
@@ -169,9 +245,8 @@ def main():
 
     if which in ("esp32_pcb", "all") and "build_targets_esp32_pcb" in cfg:
         out_root = os.path.dirname(cfg["paths"]["firmware_pcb_config_esp32"])
-        pcb_fqbn = build.get("esp32_pcb_fqbn", "esp32:esp32:esp32")
-        ok, fail = build_set("ESP32 PCB", arduino_cli_path, build["firmware_src_dir_esp32_pcb"],
-                             cfg["build_targets_esp32_pcb"], avr_fqbn, pcb_fqbn, out_root)
+        ok, fail = build_set_espidf("ESP32 PCB", build["firmware_src_dir_esp32_pcb"],
+                                    list(cfg["build_targets_esp32_pcb"]), out_root)
         total_ok += ok
         total_fail += fail
 

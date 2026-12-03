@@ -8,9 +8,9 @@ def build():
     L2x, L2w = 1420, 280
     L3x, L3w = 1770, 570
     D.lane(L0x, L0w, "Услуги и хардуер")
-    D.lane(L1x, L1w, "Задача rep_rx (ядро 1, приоритет 6): приема")
+    D.lane(L1x, L1w, "Задача rep_rx (без закачане към ядро, приоритет 6): приема")
     D.lane(L2x, L2w, "Опашка и mutex")
-    D.lane(L3x, L3w, "Задача rep_fwd (ядро 1, приоритет 5): препраща")
+    D.lane(L3x, L3w, "Задача rep_fwd (без закачане към ядро, приоритет 5): препраща")
 
     D.stack(L1x, L1w, 70, [
         ("P0", "app_main(): старт на приложението", [
@@ -19,8 +19,8 @@ def build():
             "3  fwdQ = xQueueCreate(4, FwdItem)",
             "4  mutex = xSemaphoreCreateMutex()   (с наследяване на приоритет)",
             "5  rep_radio_reset(): dedup, опашка, mutex",
-            "6  xTaskCreatePinnedToCore(rep_rx_task, 4096 B, приоритет 6, ядро 1)",
-            "7  xTaskCreatePinnedToCore(rep_fwd_task, 4096 B, приоритет 5, ядро 1)",
+            "6  xTaskCreate(rep_rx_task, 4096 B, приоритет 6)",
+            "7  xTaskCreate(rep_fwd_task, 4096 B, приоритет 5)",
             "8  power_enable_auto_light_sleep(DIO1)",
         ], "init"),
         ("P1", "rep_rx_task(): старт на задачата", [

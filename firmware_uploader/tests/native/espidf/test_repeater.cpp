@@ -3,7 +3,9 @@
 #include <algorithm>
 
 #include "board_pins.h"
+#include "board_power.h"
 #include "crypto_common.h"
+#include "freertos/FreeRTOS.h"
 #include "esp_system.h"
 #include "protocol.h"
 #include "radio_timing.h"
@@ -72,8 +74,8 @@ STEST(boot_creates_two_tasks_listens_on_rx_frequency_and_enables_light_sleep) {
   const sim::TaskInfo *fwd = sim::find_task(t, "rep_fwd");
   ASSERT_TRUE(rx && fwd);
   if (rx && fwd) {
-    ASSERT_EQ(rx->core, 1);
-    ASSERT_EQ(fwd->core, 1);
+    ASSERT_EQ(rx->core, (int)tskNO_AFFINITY);       // не са закачени към ядро: радиото е под mutex, останалото е през опашка
+    ASSERT_EQ(fwd->core, (int)tskNO_AFFINITY);
     ASSERT_TRUE(rx->prio > fwd->prio);              // приемането е с по-висок приоритет от препращането
   }
   ASSERT_TRUE(sim::radio.listening());
@@ -188,7 +190,7 @@ STEST(burst_over_the_queue_size_does_not_crash) {
   ASSERT_TRUE(n >= 4 && n <= 20);
 }
 
-STEST(forwards_without_validating_content_documented_and_truncates_to_32_bytes) {
+STEST(forwards_without_validating_content_documented_and_drops_frames_over_the_dedup_limit) {
   setup();
   bootRep();
   sim::run_for_ms(500);
@@ -200,11 +202,9 @@ STEST(forwards_without_validating_content_documented_and_truncates_to_32_bytes) 
   injectAfter(500, big);
   sim::run_for_ms(3000);
   std::vector<const sim::RadioFrame *> fw = forwarded();
-  ASSERT_EQ((int)fw.size(), 2);
-  if (fw.size() == 2) {
-    ASSERT_STREQ(toHex(fw[0]->data), toHex(junk));
-    ASSERT_EQ((int)fw[1]->data.size(), 32);                          // буферът е DEDUP_MAX_LEN
-  }
+  ASSERT_EQ((int)fw.size(), 1);                                    // само 22-байтовият; 60-байтовият е над DEDUP_MAX_LEN
+  if (fw.size() == 1) ASSERT_STREQ(toHex(fw[0]->data), toHex(junk));
+  ASSERT_TRUE(sim::log_contains("над границата"));                 // не се препраща отрязан (приемникът би го отхвърлил по MAC)
 }
 
 STEST(packets_on_the_tx_frequency_are_not_heard) {
@@ -396,6 +396,7 @@ STEST(idle_repeater_sleeps_nearly_all_the_time) {
   sim::run_for_ms(3600000);
   sim::PmStats pm = sim::pm_stats();
   ASSERT_TRUE((double)pm.idle_us / (double)pm.total_us > 0.999);
+  // без task watchdog: чипът се буди само за пакети и heartbeat
   ASSERT_LE((int)pm.sleeps, 60);
   ASSERT_GE((int)pm.sleeps, 10);
   ASSERT_EQ(pm.manual_light_sleep_calls, 0);
@@ -472,6 +473,69 @@ STEST(tx_power_comes_from_nvs_with_a_default_of_17_dbm_and_is_limited_to_the_mod
     ASSERT_EQ((int)fw.size(), 1);
     if (!fw.empty()) ASSERT_EQ(fw[0]->txPowerDbm, want);
   }
+}
+
+
+// ============================================================================ watchdog, логове, ниска батерия
+STEST(repeater_has_no_task_watchdog_and_keeps_forwarding_over_long_idle_times) {
+  setup();
+  bootRep();
+  sim::run_for_ms(1000);
+  ASSERT_EQ(sim::twdt_info().subscribed, 0);                       // сървърът следи за замълчал repeater, не watchdog
+  for (int i = 0; i < 5; i++) injectAfter(60000 * (uint32_t)(i + 1), sensorFrame("S001", (int16_t)(2000 + i)));
+  sim::run_for_ms(600000);                                         // 10 минути: трафик и дълги паузи
+  ASSERT_EQ((int)forwarded().size(), 5);
+  ASSERT_EQ(sim::twdt_info().expiries, 0);
+  ASSERT_FALSE(sim::restarted());
+}
+
+STEST(receive_and_forward_logs_still_appear_after_they_moved_out_of_the_radio_mutex) {
+  setup();
+  bootRep();
+  sim::run_for_ms(500);
+  std::vector<uint8_t> f = sensorFrame();
+  injectAfter(10, f);
+  injectAfter(600, f);                                             // дубликат
+  sim::run_for_ms(3000);
+  ASSERT_TRUE(sim::log_contains("[RX] пакет приет"));
+  ASSERT_TRUE(sim::log_contains("[TX FORWARD]"));
+  ASSERT_TRUE(sim::log_contains("дублиран пакет"));
+  ASSERT_EQ(sim::log_count("[RX] пакет приет"), 1);
+  ASSERT_EQ(sim::log_count("[TX FORWARD]"), 1);
+  ASSERT_EQ((int)forwarded().size(), 1);
+}
+
+STEST(repeater_low_battery_at_boot_sleeps_the_radio_and_deep_sleeps) {
+  setup();
+  sim::nvs.setU8("bat", 1);
+  board_battery_is_low(4000);
+  sim::adc.vbatMv = 3300;
+  bootRep();
+  sim::run_for_ms(3000);
+  ASSERT_TRUE(sim::deep_slept());
+  ASSERT_EQ((long)sim::deep_sleep_us(), (long)BATT_LOW_SLEEP_US);
+  ASSERT_EQ(sim::radio.mode(), 0);
+  ASSERT_TRUE(sim::gpio.pins[IFACE_PWR_EN_GPIO].held);
+  ASSERT_EQ((int)sim::airLog.size(), 0);
+  board_battery_is_low(4000);
+  sim::adc.vbatMv = 3900;
+}
+
+STEST(repeater_low_battery_found_by_a_heartbeat_sleeps_the_radio_and_deep_sleeps) {
+  setup();
+  sim::nvs.setU8("bat", 1);
+  board_battery_is_low(4000);
+  sim::adc.vbatMv = 3900;
+  bootRep();
+  sim::run_for_ms(1000);
+  ASSERT_FALSE(sim::deep_slept());
+  sim::adc.vbatMv = 3300;
+  sim::run_for_ms(6 * 60 * 1000);
+  ASSERT_TRUE(sim::deep_slept());
+  ASSERT_EQ((long)sim::deep_sleep_us(), (long)BATT_LOW_SLEEP_US);
+  ASSERT_EQ(sim::radio.mode(), 0);
+  board_battery_is_low(4000);
+  sim::adc.vbatMv = 3900;
 }
 
 int main() { return runAllTests(); }

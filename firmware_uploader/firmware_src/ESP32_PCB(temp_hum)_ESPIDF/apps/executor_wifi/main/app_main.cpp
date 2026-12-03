@@ -39,6 +39,8 @@ extern "C" void app_main(void) {
     return;
   }
 
+  hal_task_wdt_start(AGRO_TASK_WDT_TIMEOUT_MS);   // task watchdog (30 s); ew_exec го храни
+
   QueueHandle_t msgQ = xQueueCreate(EW_MSG_QUEUE_SIZE, sizeof(EwMsg));
   if (msgQ == nullptr) hal_fatal_restart("няма памет за опашката");
   ew_reset(&s_cfg, msgQ);

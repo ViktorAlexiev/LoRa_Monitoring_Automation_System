@@ -1,0 +1,3 @@
+# скриптовете за Docker трябва да останат с LF и след checkout на Windows (bash не разбира CRLF)
+*.sh text eol=lf
+Dockerfile* text eol=lf

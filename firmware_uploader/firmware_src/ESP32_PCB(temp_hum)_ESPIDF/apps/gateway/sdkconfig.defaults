@@ -15,3 +15,5 @@ CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_GPIO_CTRL_FUNC_IN_IRAM=y
 # конзолата (ESP_LOG, printf и настройките) е през вградения USB (GPIO19/20), не през UART0
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# оптимизация за размер (-Os): по-малък образ и по-малко буден процесор; по подразбиране ESP-IDF компилира с -Og (за отстраняване на грешки)
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y

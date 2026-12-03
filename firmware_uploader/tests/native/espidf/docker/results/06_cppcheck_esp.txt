@@ -1,0 +1,16 @@
+/work/firmware_src/esp/components/agro_cfg/include/cfg_parse.h:58:warning:uninitMemberVarPrivate:Member variable 'CfgLineBuffer::buf_' is not initialized.
+/work/firmware_src/esp/components/agro_hal/hal.cpp:59:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/components/agro_net/wifi_link.cpp:69:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/components/agro_net/wifi_link.cpp:124:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/components/agro_net/wifi_link.cpp:125:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/components/agro_net/wifi_link.cpp:63:style:constParameterCallback:Parameter 'data' can be declared as pointer to const. However it seems that 'eventHandler' is a callback function, if 'data' is declared with const you might also need to cast function pointer(s).
+/work/firmware_src/esp/apps/executor/main/exec_radio.cpp:169:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/apps/executor/main/exec_radio.cpp:252:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/apps/executor/main/exec_radio.cpp:288:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/apps/gateway/main/gw_logic.cpp:114:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/apps/gateway/main/gw_logic.cpp:126:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/apps/gateway/main/gw_logic.cpp:137:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/apps/repeater/main/rep_radio.cpp:223:style:cstyleCast:C-style pointer casting
+/work/firmware_src/esp/apps/repeater/main/rep_radio.cpp:218:style:variableScope:The scope of the variable 'wire' can be reduced.
+/work/firmware_src/esp/apps/repeater/main/rep_radio.cpp:221:style:constVariable:Variable 'pt' can be declared as const array
+/work/firmware_src/esp/apps/sensor/main/sensor_tx.cpp:73:style:cstyleCast:C-style pointer casting

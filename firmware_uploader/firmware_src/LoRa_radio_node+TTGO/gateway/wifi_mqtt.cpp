@@ -18,6 +18,17 @@ static unsigned long wifiLastAttempt = 0;
 static unsigned long mqttDownSince = 0;
 static unsigned long mqttLastAttempt = 0;
 static unsigned long lastGwHeartbeat = 0;
+static uint8_t wifiAttempt = 0;                       // колко поредни опита за Wi-Fi има след падането
+static unsigned long wifiWaitMs = RECONNECT_ATTEMPT_MS;   // колко да изчака до следващия опит
+
+// 5, 10, 20, 40, 60, 60 ... s +-25%: след спиране на тока цялата ферма не се връзва едновременно към рутера
+static unsigned long wifiBackoffMs(uint8_t attempt) {
+  unsigned long base = RECONNECT_ATTEMPT_MS;
+  for (uint8_t i = 0; i < attempt && base < RECONNECT_MAX_MS; i++) base *= 2;
+  if (base > RECONNECT_MAX_MS) base = RECONNECT_MAX_MS;
+  unsigned long d = base / 4;
+  return base - d + (unsigned long)random((long)(2 * d + 1));
+}
 
 void mqtt_wifi_setup() {
   // По подразбиране PubSubClient има вътрешен буфер от само 256 B за целия MQTT пакет
@@ -35,6 +46,8 @@ void mqtt_wifi_setup() {
 void wifiMaintain() {
   if (WiFi.status() == WL_CONNECTED) {
     wifiDownSince = 0;
+    wifiAttempt = 0;                                   // следващото падане пак започва от 5 s
+    wifiWaitMs = RECONNECT_ATTEMPT_MS;
     return;
   }
 
@@ -43,11 +56,13 @@ void wifiMaintain() {
     Serial.println("[WiFi] изгубена връзка");
   }
 
-  if (millis() - wifiLastAttempt >= RECONNECT_ATTEMPT_MS) {
+  if (millis() - wifiLastAttempt >= wifiWaitMs) {
     wifiLastAttempt = millis();
     Serial.println("[WiFi] опит за връзка...");
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID_BUF, WIFI_PASSWORD_BUF);
+    if (wifiAttempt < 255) wifiAttempt++;
+    wifiWaitMs = wifiBackoffMs(wifiAttempt);           // следващият опит е след по-дълга пауза
   }
 
   if (millis() - wifiDownSince >= WIFI_RETRY_TIMEOUT_MS) {

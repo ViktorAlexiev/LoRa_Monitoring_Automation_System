@@ -17,6 +17,7 @@
 class TwoWireMock {
 public:
   void begin() {}
+  void end() {}
   void beginTransmission(uint8_t) {}
   void write(uint8_t) {}
   uint8_t endTransmission() {

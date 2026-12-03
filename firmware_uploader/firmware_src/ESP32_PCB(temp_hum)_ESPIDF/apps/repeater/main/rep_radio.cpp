@@ -13,7 +13,6 @@
 #include "esp_timer.h"
 #include "agro_hal.h"
 #include "board_power.h"
-#include "esp_task_wdt.h"
 #include "power.h"
 #include "protocol.h"
 #include "radio_timing.h"
@@ -29,6 +28,7 @@ static CeilingCounter s_hbCounter;            // само от задачата 
 static bool s_counterReady = false;
 static uint32_t s_dedupHits = 0;
 static esp_timer_handle_t s_hbTimer = nullptr;
+static uint8_t s_rxLogN = 0;                  // колко записа чакат в s_rxLog (виж по-долу)
 
 static inline bool reached(uint32_t now, uint32_t t) { return (int32_t)(now - t) >= 0; }
 
@@ -40,6 +40,7 @@ void rep_radio_reset(const RepConfig *cfg, QueueHandle_t fwdQ, SemaphoreHandle_t
   s_dedup = DedupRing<DEDUP_BUFFER_SIZE, DEDUP_MAX_LEN>();
   s_counterReady = false;
   s_dedupHits = 0;
+  s_rxLogN = 0;
   s_hbTimer = nullptr;
 }
 
@@ -72,13 +73,25 @@ bool rep_radio_begin(void) {
 }
 
 // ---------------- Приемане ----------------
+// Логовете на приемника се събират тук, докато mutex-ът на радиото е взет, и се изписват след освобождаването му
+// (rep_rx_log_flush): записът в конзолата може да се забави, а радиото не бива да чака за това.
+enum : uint8_t { RXL_TOO_LONG, RXL_DEDUP, RXL_QUEUED, RXL_QFULL };
+#define RX_LOG_MAX 16
+static struct { uint8_t kind; uint16_t len; } s_rxLog[RX_LOG_MAX];
+static void rxLog(uint8_t kind, int32_t len) {
+  if (s_rxLogN >= RX_LOG_MAX) return;        // препълване: излишните съобщения се губят (само диагностика)
+  s_rxLog[s_rxLogN].kind = kind;
+  s_rxLog[s_rxLogN].len = (uint16_t)len;
+  s_rxLogN++;
+}
+
 // buf: прочетеното (до DEDUP_MAX_LEN байта), len: истинската дължина на пакета
 static void rxHandle(const uint8_t *buf, int32_t len) {
   if (len <= 0) return;
   // По-дълъг пакет не минава през repeater-а (сензорните са 22 B, heartbeat-ите 14 B): отрязано копие би се препратило
   // като повреден кадър (приемникът го отхвърля по MAC) и би хабило ефирно време. Затова се изхвърля цял.
   if (len > DEDUP_MAX_LEN) {
-    ESP_LOGW(TAG, "[RX] пакет от %" PRId32 " B е над границата %" PRId32 " B - не се препраща", len, (int32_t)DEDUP_MAX_LEN);
+    rxLog(RXL_TOO_LONG, len);
     return;
   }
   int32_t i = len;
@@ -87,7 +100,7 @@ static void rxHandle(const uint8_t *buf, int32_t len) {
   // предишното ниво) - пропусни. Пакетът не се променя при препращане, затова дубликатите са байт по байт еднакви.
   if (s_dedup.seen(buf, (uint8_t)i)) {
     s_dedupHits++;
-    ESP_LOGI(TAG, "[RX] дублиран пакет (dedup), игнориран");
+    rxLog(RXL_DEDUP, 0);
     return;
   }
   s_dedup.add(buf, (uint8_t)i);
@@ -99,10 +112,10 @@ static void rxHandle(const uint8_t *buf, int32_t len) {
   memcpy(it.buf, buf, (size_t)i);
   it.sendAt = hal_millis() + hal_random(FORWARD_BACKOFF_MAX_MS);
   if (xQueueSend(s_fwdQ, &it, 0) == pdTRUE) {
-    ESP_LOGI(TAG, "[RX] пакет приет, len=%" PRId32 " -> опашка за препращане", i);
+    rxLog(RXL_QUEUED, i);
   } else {
     // опашката е пълна (много рядко - 4 едновременни forward-а) - пакетът се губи
-    ESP_LOGE(TAG, "[ERR] forward опашка пълна, пакет изгубен");
+    rxLog(RXL_QFULL, 0);
   }
 }
 
@@ -115,6 +128,20 @@ void rep_rx_service(void) {
     rxHandle(buf, n);
   }
   hal_irq_rearm(LORA_DIO1);                      // DIO1 пада, когато флаговете са изчистени
+}
+
+void rep_rx_log_flush(void) {
+  for (uint8_t k = 0; k < s_rxLogN; k++) {
+    int32_t len = (int32_t)s_rxLog[k].len;
+    switch (s_rxLog[k].kind) {
+      case RXL_TOO_LONG: ESP_LOGW(TAG, "[RX] пакет от %" PRId32 " B е над границата %" PRId32 " B - не се препраща", len, (int32_t)DEDUP_MAX_LEN); break;
+      case RXL_DEDUP:    ESP_LOGI(TAG, "[RX] дублиран пакет (dedup), игнориран"); break;
+      case RXL_QUEUED:   ESP_LOGI(TAG, "[RX] пакет приет, len=%" PRId32 " -> опашка за препращане", len); break;
+      case RXL_QFULL:    ESP_LOGE(TAG, "[ERR] forward опашка пълна, пакет изгубен"); break;
+      default: break;
+    }
+  }
+  s_rxLogN = 0;
 }
 
 // ---------------- Препращане и heartbeat ----------------
@@ -157,6 +184,10 @@ void rep_fwd_process(const FwdItem &it) {
   ChannelAccess ca;
   channelAccessStart(&ca, it.kind == FWD_KIND_HB ? CH_POLICY_TELEMETRY_SKIP : CH_POLICY_TELEMETRY_PERSIST);
 
+  // Какво да се изпише СЛЕД освобождаването на mutex-а (записът в конзолата може да се забави, а радиото не бива да чака)
+  enum : uint8_t { FL_NONE, FL_FWD_OK, FL_FWD_FAIL, FL_HB_OK, FL_HB_BUSY };
+  uint8_t logKind = FL_NONE;
+
   for (;;) {
     xSemaphoreTake(s_mutex, portMAX_DELAY);
     if (radio_rx_pending()) {
@@ -177,9 +208,7 @@ void rep_fwd_process(const FwdItem &it) {
     }
 
     if (it.kind == FWD_KIND_FRAME) {
-      bool ok = transmitNow(it.buf, it.len);
-      if (ok) ESP_LOGI(TAG, "[TX FORWARD] len=%" PRIu32, (uint32_t)it.len);
-      else ESP_LOGE(TAG, "[TX FORWARD] ПРОВАЛ len=%" PRIu32, (uint32_t)it.len);
+      logKind = transmitNow(it.buf, it.len) ? FL_FWD_OK : FL_FWD_FAIL;
     } else if (r == CH_CLEAR) {
       if (!s_counterReady) { s_hbCounter.begin("ceil"); s_counterReady = true; }
       uint32_t ctr;
@@ -190,16 +219,23 @@ void rep_fwd_process(const FwdItem &it) {
         uint8_t ptLen = s_cfg->hasBattery ? HB_BAT_PT_LEN : 0;
         uint8_t n = cryptoBuildWirePacket(wire, s_cfg->key, CRYPTO_TYPE_REPEATER_HB, (const uint8_t *)s_cfg->id, ctr,
                                           ptLen ? pt : NULL, ptLen);
-        if (n && transmitNow(wire, n)) ESP_LOGI(TAG, "[TX HB] M_ID=%s", s_cfg->id);
+        if (n && transmitNow(wire, n)) logKind = FL_HB_OK;
         else rep_enter_rx_mode();
       } else {
         rep_enter_rx_mode();
       }
     } else {
       rep_enter_rx_mode();
-      ESP_LOGW(TAG, "[HB] канала зает, пропускам този heartbeat");
+      logKind = FL_HB_BUSY;
     }
     xSemaphoreGive(s_mutex);
+    switch (logKind) {
+      case FL_FWD_OK:   ESP_LOGI(TAG, "[TX FORWARD] len=%" PRIu32, (uint32_t)it.len); break;
+      case FL_FWD_FAIL: ESP_LOGE(TAG, "[TX FORWARD] ПРОВАЛ len=%" PRIu32, (uint32_t)it.len); break;
+      case FL_HB_OK:    ESP_LOGI(TAG, "[TX HB] M_ID=%s", s_cfg->id); break;
+      case FL_HB_BUSY:  ESP_LOGW(TAG, "[HB] канала зает, пропускам този heartbeat"); break;
+      default: break;
+    }
     return;
   }
 }
@@ -221,7 +257,6 @@ static void hbTimerCb(void *) {
 
 void rep_rx_task(void *) {
   s_rxTask = xTaskGetCurrentTaskHandle();
-  esp_task_wdt_add(nullptr);   // от тук rep_rx трябва да "храни" watchdog-а (мъртъв радио чип или заклещен mutex -> рестарт след 30 s)
   xSemaphoreTake(s_mutex, portMAX_DELAY);
   rep_radio_begin();
   xSemaphoreGive(s_mutex);
@@ -236,12 +271,12 @@ void rep_rx_task(void *) {
 
   for (;;) {
     HAL_STACK_PROBE();
-    // DIO1 буди задачата; иначе тя се събужда най-много на 5 s само да нахрани task watchdog-а (чипът спи между пакетите)
-    if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(AGRO_TASK_WAKE_MAX_MS)) == 0) { esp_task_wdt_reset(); continue; }
-    esp_task_wdt_reset();
+    // задачата се буди само от DIO1 (пристигнал пакет); между пакетите чипът спи
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     xSemaphoreTake(s_mutex, portMAX_DELAY);
     rep_rx_service();
     xSemaphoreGive(s_mutex);
+    rep_rx_log_flush();                      // логовете - след като радиото е свободно за rep_fwd
   }
 }
 

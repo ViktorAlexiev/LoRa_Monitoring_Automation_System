@@ -9,3 +9,5 @@ CONFIG_MBEDTLS_CMAC_C=y
 CONFIG_ESP_TASK_WDT_INIT=n
 # конзолата (ESP_LOG, printf и настройките) е през вградения USB (GPIO19/20), не през UART0
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# оптимизация за размер (-Os): по-малък образ и по-малко буден процесор; по подразбиране ESP-IDF компилира с -Og (за отстраняване на грешки)
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y

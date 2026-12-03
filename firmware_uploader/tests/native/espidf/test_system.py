@@ -270,8 +270,8 @@ class TestUplink(SystemCase):
         gaps = [(b.t - a.t) / S for a, b in zip(pubs, pubs[1:])]
         for g in gaps:
             self.assertTrue(903 <= g <= 908, gaps)            # 113 x 8 s + работата на цикъла
-        # първото показание пристига до ~1.5 s след старта на сензора (jitter <= 1 s + airtime)
-        self.assertLess((pubs[0].t - (START_US + 3 * S)) / S, 1.6)
+        # първото показание пристига до ~2.5 s след старта на сензора (1 s събуждане на датчиците + jitter <= 1 s + airtime)
+        self.assertLess((pubs[0].t - (START_US + 3 * S)) / S, 2.6)
 
     def test_sensor_behind_a_repeater_reaches_the_gateway_and_the_gateway_never_hears_it_directly(self):
         w = self.world()

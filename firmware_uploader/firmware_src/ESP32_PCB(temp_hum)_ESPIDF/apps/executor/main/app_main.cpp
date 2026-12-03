@@ -2,7 +2,7 @@
   executor (ESP-IDF, LoRa) - приема команди от gateway-я по радио, превключва консуматори (GPIO), потвърждава
   с ACK/NACK, праща heartbeat и автоматичен state response след boot.
 
-  Задачи (ядро 1; ядро 0 остава свободно - няма Wi-Fi):
+  Задачи (не са закачени към ядро - няма Wi-Fi; общуват само през опашки):
     exec_radio (приоритет 6) - единственият собственик на радиото; събужда се от DIO1 / срок / заявка
     exec_cmd   (приоритет 5) - изпълнява командите (GPIO) и заявява ACK
   Heartbeat: esp_timer на ~5 минути. Енергия: когато всички задачи чакат, FreeRTOS tickless idle + Power
@@ -36,7 +36,7 @@ extern "C" void app_main(void) {
   // изключва консуматорите и заспива; иначе продължава нормално.
   if (s_cfg.hasBattery && board_battery_is_low(board_battery_mv())) exec_low_battery_shutdown(&s_cfg);
   board_iface_power(true);                 // executor: интерфейсите се включват и остават включени
-  hal_task_wdt_start(AGRO_TASK_WDT_TIMEOUT_MS);   // task watchdog (30 s); exec_radio го храни
+  hal_task_wdt_start(AGRO_EXEC_WDT_TIMEOUT_MS);   // task watchdog (120 s); exec_radio и exec_cmd го хранят поне веднъж на минута
 
   if (!s_cfg.hasId || !s_cfg.hasKey) {
     ESP_LOGE(TAG, "няма id/ключ в NVS - не стартирам радиото (консуматорите остават изключени)");
@@ -49,12 +49,12 @@ extern "C" void app_main(void) {
   exec_radio_reset(&s_cfg, cmdQ, ackInQ);
 
   TaskHandle_t radioTask = nullptr;
-  if (xTaskCreatePinnedToCore(exec_radio_task, "exec_radio", 5120, nullptr, 6, &radioTask, 1) != pdPASS) {
+  if (xTaskCreate(exec_radio_task, "exec_radio", 5120, nullptr, 6, &radioTask) != pdPASS) {
     hal_fatal_restart("задачата exec_radio не се създаде");
   }
   exec_radio_set_task(radioTask);
   exec_cmd_init(&s_cfg, cmdQ, ackInQ, radioTask);
-  if (xTaskCreatePinnedToCore(exec_cmd_task, "exec_cmd", 3072, nullptr, 5, nullptr, 1) != pdPASS) {
+  if (xTaskCreate(exec_cmd_task, "exec_cmd", 3072, nullptr, 5, nullptr) != pdPASS) {
     hal_fatal_restart("задачата exec_cmd не се създаде");
   }
 

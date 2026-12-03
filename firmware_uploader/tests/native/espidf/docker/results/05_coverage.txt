@@ -1,0 +1,52 @@
+------------------------------------------------------------------------------
+                           GCC Code Coverage Report
+Directory: ../../../firmware_src/esp
+------------------------------------------------------------------------------
+File                                       Lines    Exec  Cover   Missing
+------------------------------------------------------------------------------
+apps/config/main/app_main.cpp                 14       0     0%   10-14,16-19,21-24,26
+apps/config/main/config_app.cpp               25      25   100%
+apps/executor/main/app_main.cpp               24      22    91%   53,58
+apps/executor/main/exec_cmd.cpp               29      29   100%
+apps/executor/main/exec_config.cpp            23      23   100%
+apps/executor/main/exec_radio.cpp            244     233    95%   83-85,125,154-155,204,248-250,297
+apps/executor_wifi/main/app_main.cpp          34      33    97%   48
+apps/executor_wifi/main/ew_config.cpp         21      19    90%   17-18
+apps/executor_wifi/main/ew_logic.cpp         105     101    96%   84-85,90-91
+apps/gateway/main/app_main.cpp                43      41    95%   69,74
+apps/gateway/main/gw_config.cpp               32      30    93%   22-23
+apps/gateway/main/gw_logic.cpp               218     213    97%   53-54,90-91,273
+apps/gateway/main/gw_radio.cpp               148     130    87%   49-50,108-109,130-131,133,137-140,142-143,145-147,155,203
+apps/repeater/main/app_main.cpp               21      19    90%   47,50
+apps/repeater/main/rep_config.cpp             25      25   100%
+apps/repeater/main/rep_radio.cpp             163     154    94%   47,141,196-198,223,225,234,237
+apps/sensor/main/app_main.cpp                 35      35   100%
+apps/sensor/main/sensor_config.cpp            22      22   100%
+apps/sensor/main/sensor_tx.cpp                34      34   100%
+apps/sensor/main/sensors_io.cpp               78      78   100%
+components/agro_board/include/board_pins.h
+                                               3       3   100%
+components/agro_cfg/cfg_parse.cpp            161     161   100%
+components/agro_cfg/include/cfg_parse.h        1       1   100%
+components/agro_core/ceiling_counter.cpp      27      27   100%
+components/agro_core/channel_access.cpp       50      46    92%   57-59,61
+components/agro_core/consumers.cpp            37      37   100%
+components/agro_core/crypto_common.cpp        61      61   100%
+components/agro_core/include/channel_access.h
+                                               2       2   100%
+components/agro_core/include/dedup.h          11      11   100%
+components/agro_core/include/json_util.h       7       7   100%
+components/agro_core/include/nvs_store.h       2       2   100%
+components/agro_core/include/protocol.h       14      13    92%   87
+components/agro_core/json_util.cpp           104     104   100%
+components/agro_core/nvs_store.cpp            39      39   100%
+components/agro_core/radio_timing.cpp         53      51    96%   16-17
+components/agro_hal/board_power.cpp           83      76    91%   46,110-111,118-119,146,148
+components/agro_hal/hal.cpp                   82      78    95%   133-136
+components/agro_hal/power.cpp                 16      14    87%   22-23
+components/agro_net/mqtt_link.cpp            109     100    91%   69-70,80-82,84-85,169-170
+components/agro_net/wifi_link.cpp             87      81    93%   39-40,44-47
+components/agro_radio/agro_radio.cpp         130     124    95%   97-98,129-131,163
+------------------------------------------------------------------------------
+TOTAL                                       2417    2304    95%
+------------------------------------------------------------------------------

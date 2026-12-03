@@ -65,17 +65,71 @@ STEST(wifi_connects_with_configured_credentials_and_disables_power_save) {
   ASSERT_EQ((int)wifi_link_down_ms(), 0);
 }
 
-STEST(wifi_wrong_password_retries_every_5_s_then_restarts_after_2_minutes) {
+STEST(wifi_wrong_password_retries_with_growing_pauses_then_restarts_after_2_minutes) {
   sim::wifi.pass = "other";
   sim::boot(netApp);
   sim::run_for_ms(60000);
-  ASSERT_GE(sim::wifi.connectCalls, 8);              // опит ~на всеки 6.5 s (1.5 s отказ + 5 s пауза)
-  ASSERT_LE(sim::wifi.connectCalls, 11);
+  // пауза 5, 10, 20, 40 s (+-25%) плюс 1.5 s отказ: опитите са на ~0, 5-8, 14-22, 31-48 и след 62 s
+  ASSERT_EQ(sim::wifi.connectCalls, 4);
   ASSERT_FALSE(sim::restarted());
   ASSERT_GE((long)wifi_link_down_ms(), 59000L);
   sim::run_for_ms(70000);
   ASSERT_TRUE(sim::restarted());
   ASSERT_TRUE(sim::log_contains("2 мин"));
+}
+
+STEST(wifi_retry_pauses_double_up_to_a_minute_with_jitter) {
+  sim::wifi.pass = "other";
+  sim::boot(netApp);
+  sim::run_for_ms(110000);
+  const std::vector<uint64_t> &t = sim::wifi.connectAtUs;
+  ASSERT_GE((int)t.size(), 5);
+  if (t.size() >= 4) {
+    long d1 = (long)((t[2] - t[1]) / 1000), d2 = (long)((t[3] - t[2]) / 1000);
+    long d0 = (long)((t[1] - t[0]) / 1000);
+    ASSERT_GE(d0, 5250L); ASSERT_LE(d0, 7750L);        // 1.5 s отказ + 5 s +-25%
+    ASSERT_GE(d1, 9000L); ASSERT_LE(d1, 14000L);       // 1.5 s + 10 s +-25%
+    ASSERT_GE(d2, 16500L); ASSERT_LE(d2, 26500L);      // 1.5 s + 20 s +-25%
+    ASSERT_TRUE(d0 < d1 && d1 < d2);
+  }
+}
+
+STEST(wifi_logs_the_disconnect_reason_once_and_again_only_when_it_changes) {
+  sim::wifi.pass = "other";                           // ESP-IDF казва 202 (неуспешна автентикация)
+  sim::boot(netApp);
+  sim::run_for_ms(55000);
+  ASSERT_EQ(sim::log_count("изгубена връзка"), 1);    // един запис, въпреки 4 опита
+  ASSERT_TRUE(sim::log_contains("причина 202"));
+  ASSERT_TRUE(sim::log_contains("парола"));
+  sim::wifi.failReason = 201;                         // сега "няма такава мрежа"
+  sim::run_for_ms(60000);
+  ASSERT_EQ(sim::log_count("изгубена връзка"), 2);
+  ASSERT_TRUE(sim::log_contains("причина 201"));
+  ASSERT_TRUE(sim::log_contains("няма такава мрежа"));
+}
+
+STEST(wifi_backoff_restarts_from_5_s_after_a_successful_connection) {
+  sim::boot(netApp);
+  sim::run_for_ms(3000);
+  ASSERT_TRUE(wifi_link_connected());
+  sim::wifi.apUp = false;
+  sim::wifi.dropLink();
+  sim::run_for_ms(50000);                             // опити с пауза 5, 10, 20 s: брояча на опитите е висок
+  sim::wifi.apUp = true;
+  sim::run_for_ms(60000);
+  ASSERT_TRUE(wifi_link_connected());
+  ASSERT_FALSE(sim::restarted());
+  size_t before = sim::wifi.connectAtUs.size();
+  uint64_t dropAt = sim::now_us();
+  sim::wifi.dropLink();
+  sim::run_for_ms(10000);
+  ASSERT_TRUE(sim::wifi.connectAtUs.size() > before);
+  if (sim::wifi.connectAtUs.size() > before) {
+    long first = (long)((sim::wifi.connectAtUs[before] - dropAt) / 1000);
+    ASSERT_GE(first, 3700L);                          // отново първата пауза: 5 s +-25%, не 20-60 s
+    ASSERT_LE(first, 6300L);
+  }
+  ASSERT_TRUE(wifi_link_connected());
 }
 
 STEST(wifi_recovers_after_access_point_returns_and_resets_the_down_timer) {
@@ -89,7 +143,7 @@ STEST(wifi_recovers_after_access_point_returns_and_resets_the_down_timer) {
   ASSERT_GE((long)wifi_link_down_ms(), 29000L);
   ASSERT_FALSE(sim::restarted());
   sim::wifi.apUp = true;
-  sim::run_for_ms(15000);
+  sim::run_for_ms(80000);                            // следващият опит е след нарастваща пауза (до ~100 s от падането)
   ASSERT_TRUE(wifi_link_connected());
   ASSERT_EQ(g_gotIp, 2);
   ASSERT_EQ((int)wifi_link_down_ms(), 0);
@@ -236,7 +290,7 @@ STEST(wifi_loss_drops_mqtt_and_both_come_back_without_restart) {
   ASSERT_FALSE(sim::broker.connected);
   ASSERT_EQ((int)mqtt_link_down_ms(), 0);             // Wi-Fi е причината: не се брои като MQTT авария
   sim::wifi.apUp = true;
-  sim::run_for_ms(30000);
+  sim::run_for_ms(60000);                            // следващият опит е след нарастваща пауза
   ASSERT_TRUE(wifi_link_connected());
   ASSERT_TRUE(sim::broker.connected);
   ASSERT_TRUE(sim::broker.subscribedTo("commands", 1));

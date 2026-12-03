@@ -23,25 +23,26 @@
 38: ... лог ...
 39: ... `return`.
 40: затваря.
-42: `msgQ = xQueueCreate(8, sizeof(EwMsg));` ([[queue]]).
-44: `ew_reset(&s_cfg, msgQ);`
-45: създава `ew_exec` със стек 4096 B, приоритет 5, ядро 1 ([[freertos-task]]).
-49: темата на Last Will.
-50: съобщението "offline" (`online = false`).
-51: `MqttLinkConfig mc = {};`
-52: `host`.
-53: `port`.
-54: `user`.
-55: `password`.
-56: `clientId`.
-57: `lwtTopic`: retained "offline" при неочаквано прекъсване.
-58: `lwtMessage`.
-59: `subTopics`.
-60: `subCount = 1`.
-61: `subQos = 1`: QoS 1; команди без retain; clean session: стари команди не се доставят.
-62: `onMessage = ew_on_message`.
-63: `onConnection = ew_on_connection`.
-64: `mqtt_link_init(&mc);`
-65: `wifi_link_start(...)`: стартира Wi-Fi.
-67: лог "готов".
-68: затваря.
+42: Стартира task watchdog (30 s); `ew_exec` го храни. Преди това този модул нямаше защита от зависване.
+44: `msgQ = xQueueCreate(8, sizeof(EwMsg));` ([[queue]]).
+46: `ew_reset(&s_cfg, msgQ);`
+47: създава `ew_exec` със стек 4096 B, приоритет 5, ядро 1 ([[freertos-task]]).
+51: темата на Last Will.
+52: съобщението "offline" (`online = false`).
+53: `MqttLinkConfig mc = {};`
+54: `host`.
+55: `port`.
+56: `user`.
+57: `password`.
+58: `clientId`.
+59: `lwtTopic`: retained "offline" при неочаквано прекъсване.
+60: `lwtMessage`.
+61: `subTopics`.
+62: `subCount = 1`.
+63: `subQos = 1`: QoS 1; команди без retain; clean session: стари команди не се доставят.
+64: `onMessage = ew_on_message`.
+65: `onConnection = ew_on_connection`.
+66: `mqtt_link_init(&mc);`
+67: `wifi_link_start(...)`: стартира Wi-Fi.
+69: лог "готов".
+70: затваря.

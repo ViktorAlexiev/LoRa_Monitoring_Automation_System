@@ -8,6 +8,7 @@
 #include "channel_access.h"
 #include "crypto_common.h"
 #include "esp_log.h"
+#include "esp_task_wdt.h"
 #include "agro_hal.h"
 #include "radio_timing.h"
 
@@ -81,6 +82,7 @@ bool sensor_send_packet(const SensorConfig *c, const SensorSample *s) {
   while ((r = channelAccessPoll(&ca, hal_millis(), channelActive, channelRandom)) == CH_WAIT) {
     uint32_t w = channelAccessNextMs(&ca, hal_millis());
     hal_delay_ms(w > 0 ? w : 1);
+    esp_task_wdt_reset();                     // чакането на канала е ограничено, но watchdog-ът не бива да го брои за зависване
   }
 
   bool ok = radio_transmit(wire, wireLen);

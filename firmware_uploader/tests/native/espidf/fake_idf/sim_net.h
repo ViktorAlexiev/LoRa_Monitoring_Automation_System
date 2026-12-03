@@ -17,6 +17,8 @@ struct WifiFake {
   bool started = false;
   bool connected = false;
   int connectCalls = 0;
+  std::vector<uint64_t> connectAtUs;   // кога е викан esp_wifi_connect() (виртуално време)
+  uint8_t failReason = 0;              // причина при отказ/падане; 0 = автоматично (201 няма мрежа, 202 грешна парола, 200 падане)
   int initCalls = 0;
   int psMode = -1;
   std::string cfgSsid, cfgPass;        // каквото прошивката е конфигурирала

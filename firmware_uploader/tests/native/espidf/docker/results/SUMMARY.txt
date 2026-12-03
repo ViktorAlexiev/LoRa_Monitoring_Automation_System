@@ -1,0 +1,86 @@
+== Обобщение (окончателни пускове)
+== 1. тестове на ESP-IDF прошивките (g++ 13)
+  rtos: ПРОМИНАВА  0 неуспешни проверки
+  core: ПРОМИНАВА  0 неуспешни проверки
+  radio: ПРОМИНАВА  0 неуспешни проверки
+  net: ПРОМИНАВА  0 неуспешни проверки
+  sensor: ПРОМИНАВА  0 неуспешни проверки
+  executor: ПРОМИНАВА  0 неуспешни проверки
+  repeater: ПРОМИНАВА  0 неуспешни проверки
+  gateway: ПРОМИНАВА  0 неуспешни проверки
+  executor_wifi: ПРОМИНАВА  0 неуспешни проверки
+  config: ПРОМИНАВА  0 неуспешни проверки
+== 4. heaptrack (gateway, executor_wifi)
+== 4. heaptrack (gateway, executor_wifi)
+  gateway: total runtime: 65.73s.;calls to allocation functions: 442619 (6733/s);temporary memory allocations: 202965 (3087/s);peak heap memory consumption: 164.47K;peak RSS (including heaptrack overhead): 7.52M;total memory leaked: 1.34K;
+  executor_wifi: total runtime: 2.05s.;calls to allocation functions: 20244 (9889/s);temporary memory allocations: 5434 (2654/s);peak heap memory consumption: 113.36K;peak RSS (including heaptrack overhead): 6.61M;total memory leaked: 1.34K;
+== 9. AVR нативни тестове с ASan+UBSan
+
+== 2. тестове с AddressSanitizer + UBSan
+  rtos: код 0, ASan/UBSan съобщения: 0
+  core: код 1, ASan/UBSan съобщения: 0
+  radio: код 1, ASan/UBSan съобщения: 0
+  net: код 0, ASan/UBSan съобщения: 0
+  sensor: код 1, ASan/UBSan съобщения: 0
+  executor: код 1, ASan/UBSan съобщения: 0
+  repeater: код 1, ASan/UBSan съобщения: 0
+  gateway: код 0, ASan/UBSan съобщения: 0
+  executor_wifi: код 0, ASan/UBSan съобщения: 1
+  config: код 0, ASan/UBSan съобщения: 0
+== 3. valgrind
+== 3. valgrind
+  core: код 1, valgrind грешки: 0
+  net: код 0, valgrind грешки: 0
+  repeater: код 1, valgrind грешки: 0
+  executor_wifi: код 0, valgrind грешки: 0
+== 4. heaptrack (gateway, executor_wifi)
+== 5. покритие на редове (gcov/gcovr)
+  lines: 95.3% (2311 out of 2424)  branches: 66.0% (2075 out of 3144)
+== 6. cppcheck Cppcheck 2.13.0
+  ESP-IDF: 16 съобщения;  AVR/TTGO: 16 съобщения
+== 7. clang-tidy Ubuntu LLVM version 18.1.3
+  clang-tidy предупреждения: 26;  -fanalyzer: 0
+== 8. фъзване (libFuzzer, 90 s на цел)
+  crypto: #63857	DONE   cov: 210 ft: 430 corp: 19/694b lim: 300 exec/s: 701 rss: 42Mb;  сривове: 0
+  cfg: #462453	DONE   cov: 773 ft: 3166 corp: 359/29Kb lim: 300 exec/s: 5081 rss: 505Mb;  сривове: 0
+  json: #4807000	DONE   cov: 118 ft: 300 corp: 115/2719b lim: 300 exec/s: 52824 rss: 526Mb;  сривове: 0
+  код 1, ASan/UBSan съобщения: 0
+== край
+== 9. AVR нативни тестове с ASan+UBSan
+  код 0, ASan/UBSan съобщения: 0
+== край
+
+== Повторна проверка след watchdog и Ra-01S (стъпки 1,2,3,5,9)
+== 1. тестове на ESP-IDF прошивките (g++ 13)
+  rtos: ПРОМИНАВА  0 неуспешни проверки
+  core: ПРОМИНАВА  0 неуспешни проверки
+  radio: ПРОМИНАВА  0 неуспешни проверки
+  net: ПРОМИНАВА  0 неуспешни проверки
+  sensor: ПРОМИНАВА  0 неуспешни проверки
+  executor: ПРОМИНАВА  0 неуспешни проверки
+  repeater: ПРОМИНАВА  0 неуспешни проверки
+  gateway: ПРОМИНАВА  0 неуспешни проверки
+  executor_wifi: ПРОМИНАВА  0 неуспешни проверки
+  config: ПРОМИНАВА  0 неуспешни проверки
+== 2. тестове с AddressSanitizer + UBSan
+  rtos: код 0, ASan/UBSan съобщения: 0
+  core: код 0, ASan/UBSan съобщения: 0
+  radio: код 0, ASan/UBSan съобщения: 0
+  net: код 0, ASan/UBSan съобщения: 0
+  sensor: код 0, ASan/UBSan съобщения: 0
+  executor: код 0, ASan/UBSan съобщения: 0
+  repeater: код 0, ASan/UBSan съобщения: 0
+  gateway: код 0, ASan/UBSan съобщения: 0
+  executor_wifi: код 0, ASan/UBSan съобщения: 0
+  config: код 0, ASan/UBSan съобщения: 0
+== 3. valgrind
+  core: код 0, valgrind грешки: 0
+  net: код 0, valgrind грешки: 0
+  repeater: код 0, valgrind грешки: 0
+  executor_wifi: код 0, valgrind грешки: 0
+== 5. покритие на редове (gcov/gcovr)
+  lines: 95.3% (2304 out of 2417)  branches: 66.0% (2065 out of 3128)
+== 9. AVR нативни тестове с ASan+UBSan
+  код 0, ASan/UBSan съобщения: 0
+== край
+системна симулация: 17 от 17; uploader (unittest): 72 от 72

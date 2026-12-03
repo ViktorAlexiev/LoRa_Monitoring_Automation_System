@@ -710,7 +710,7 @@ STEST(radio_keeps_receiving_while_wifi_and_mqtt_are_down) {
   ASSERT_EQ((int)pubs("sensors").size(), 0);                      // но не публикува без връзка
   ASSERT_EQ(sim::broker.outboxQueued, 0);
   sim::wifi.apUp = true;
-  sim::run_for_ms(20000);
+  sim::run_for_ms(60000);                                        // нарастваща пауза между опитите (до ~47 s след падането)
   ASSERT_TRUE(sim::broker.connected);
   ASSERT_EQ((int)pubs("sensors").size(), 0);                      // стари показания не се доставят "на куп"
   inject(100, sensorFrame("S001", 5, 6, 7, 8));
