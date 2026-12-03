@@ -1,0 +1,6 @@
+{
+  "name": "SX1262 + virtual gateway",
+  "author": "AgroMonitor",
+  "pins": ["VCC", "GND", "SCK", "MOSI", "MISO", "NSS", "RST", "BUSY", "DIO1"],
+  "controls": []
+}

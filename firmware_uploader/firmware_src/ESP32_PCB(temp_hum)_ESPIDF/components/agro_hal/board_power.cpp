@@ -28,6 +28,7 @@ static void pinOutputLow(gpio_num_t pin) {
   io.pull_down_en = GPIO_PULLDOWN_DISABLE;
   io.intr_type = GPIO_INTR_DISABLE;
   gpio_config(&io);
+  gpio_sleep_sel_dis(pin);                 // в лек сън ключът остава в зададеното положение
   gpio_hold_dis(pin);
 }
 

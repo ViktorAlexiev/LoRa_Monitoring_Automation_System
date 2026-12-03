@@ -197,14 +197,27 @@ STEST(forwards_without_validating_content_documented_and_drops_frames_over_the_d
   std::vector<uint8_t> junk(22);
   for (int i = 0; i < 22; i++) junk[i] = (uint8_t)i;
   injectAfter(10, junk);
-  std::vector<uint8_t> big(60);
-  for (int i = 0; i < 60; i++) big[i] = (uint8_t)(100 + i);
+  std::vector<uint8_t> big(65);
+  for (int i = 0; i < 65; i++) big[i] = (uint8_t)(100 + i);
   injectAfter(500, big);
   sim::run_for_ms(3000);
   std::vector<const sim::RadioFrame *> fw = forwarded();
-  ASSERT_EQ((int)fw.size(), 1);                                    // само 22-байтовият; 60-байтовият е над DEDUP_MAX_LEN
+  ASSERT_EQ((int)fw.size(), 1);                                    // само 22-байтовият; 65-байтовият е над DEDUP_MAX_LEN
   if (fw.size() == 1) ASSERT_STREQ(toHex(fw[0]->data), toHex(junk));
   ASSERT_TRUE(sim::log_contains("над границата"));                 // не се препраща отрязан (приемникът би го отхвърлил по MAC)
+}
+
+STEST(the_longest_packet_of_the_protocol_is_forwarded_whole) {
+  setup();
+  bootRep();
+  sim::run_for_ms(500);
+  std::vector<uint8_t> longest(64);                                // state response с 10 консуматора
+  for (int i = 0; i < 64; i++) longest[i] = (uint8_t)(7 + i);
+  injectAfter(10, longest);
+  sim::run_for_ms(3000);
+  std::vector<const sim::RadioFrame *> fw = forwarded();
+  ASSERT_EQ((int)fw.size(), 1);
+  if (fw.size() == 1) ASSERT_STREQ(toHex(fw[0]->data), toHex(longest));
 }
 
 STEST(packets_on_the_tx_frequency_are_not_heard) {
@@ -401,6 +414,14 @@ STEST(idle_repeater_sleeps_nearly_all_the_time) {
   ASSERT_GE((int)pm.sleeps, 10);
   ASSERT_EQ(pm.manual_light_sleep_calls, 0);
   ASSERT_TRUE(hbFrames().size() == 11 || hbFrames().size() == 12);     // 3605 s / 304 s, на случайна фаза
+}
+
+STEST(outputs_keep_their_level_in_light_sleep) {
+  setup();
+  bootRep();
+  sim::run_for_ms(3000);
+  for (int pin : {(int)IFACE_PWR_EN_GPIO, (int)BATT_DIV_EN_GPIO, (int)LORA_NSS, (int)LORA_RST})
+    ASSERT_TRUE(sim::gpio.pins[pin].sleepKeeps);
 }
 
 STEST(a_packet_wakes_the_chip_through_dio0) {

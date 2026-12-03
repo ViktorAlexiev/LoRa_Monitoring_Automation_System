@@ -1,6 +1,6 @@
 /*
   repeater (ESP-IDF) - препраща uplink пакети (sensor, heartbeat-и) от RX честотата на TX честотата и праща свой
-  heartbeat. НЕ препраща downlink (команди/ACK) - те минават само между gateway и executor.
+  heartbeat. Downlink (команди) не стига дотук: repeater-ът слуша на друга честота; филтърът е само по дължина.
 
   Задачи (не са закачени към ядро - няма Wi-Fi; радиото е под mutex, останалото е през опашка):
     rep_rx  (приоритет 6) - приема по DIO1, dedup, опашка

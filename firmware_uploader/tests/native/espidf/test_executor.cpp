@@ -549,6 +549,15 @@ STEST(unconfigured_executor_keeps_consumers_off_and_starts_no_radio_tasks) {
   ASSERT_TRUE(sim::log_contains("няма id/ключ"));
 }
 
+STEST(every_output_keeps_its_level_in_light_sleep) {
+  setup();
+  bootExec();
+  sim::run_for_ms(3000);
+  // релетата, захранващите ключове и NSS/RST на радиото: без това ESP-IDF ги изключва при всеки лек сън
+  for (int pin : {PIN_V01, (int)IFACE_PWR_EN_GPIO, (int)BATT_DIV_EN_GPIO, (int)LORA_NSS, (int)LORA_RST})
+    ASSERT_TRUE(sim::gpio.pins[pin].sleepKeeps);
+}
+
 STEST(consumer_on_an_unusable_gpio_is_never_driven_and_commands_to_it_are_nacked) {
   setup("E007", "V01:4,BAD:30");                                       // GPIO30 е SPI flash на ESP32-S3
   bootExec();

@@ -3,6 +3,7 @@
 
 #include <new>
 #include "board_pins.h"
+#include "driver/gpio.h"
 #include "esp_log.h"
 #include "agro_hal.h"
 #include "protocol.h"
@@ -80,6 +81,10 @@ bool radio_setup(const RadioParams *p, int32_t maxTries) {
     }
     hal_delay_ms(RADIO_BEGIN_RETRY_PAUSE_MS);
   }
+
+  // NSS и RST остават управлявани и в лек сън: плаващ RST може да рестартира радиото, а плаващ NSS - да му подаде шум
+  gpio_sleep_sel_dis((gpio_num_t)LORA_NSS);
+  gpio_sleep_sel_dis((gpio_num_t)LORA_RST);
 
   // RadioLib оставя OCP на 60 mA - твърде малко за PA на SX1262 над ~+14 dBm; Semtech по подразбиране задава 140 mA
   if (radio.setCurrentLimit(LORA_CURRENT_LIMIT_MA) != RADIOLIB_ERR_NONE) ESP_LOGW(TAG, "ограничението по ток не се зададе");

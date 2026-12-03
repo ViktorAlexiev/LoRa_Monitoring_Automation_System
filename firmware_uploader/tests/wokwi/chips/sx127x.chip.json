@@ -1,0 +1,1 @@
+{ "name": "SX127x + virtual network", "author": "AgroMonitor", "pins": ["VCC", "GND", "SCK", "MOSI", "MISO", "NSS", "RST", "DIO0"], "controls": [] }

@@ -14,4 +14,9 @@ void sim_log(char level, const char *tag, const char *fmt, ...) __attribute__((f
 #define ESP_LOGD(tag, fmt, ...) sim_log('D', tag, "" fmt, ##__VA_ARGS__)
 #define ESP_LOGV(tag, fmt, ...) sim_log('V', tag, "" fmt, ##__VA_ARGS__)
 
+// нивата по етикет: прошивката ги ползва само за да заглуши очаквана грешка на драйвер
+typedef enum { ESP_LOG_NONE, ESP_LOG_ERROR, ESP_LOG_WARN, ESP_LOG_INFO, ESP_LOG_DEBUG, ESP_LOG_VERBOSE } esp_log_level_t;
+static inline esp_log_level_t esp_log_level_get(const char *) { return ESP_LOG_INFO; }
+static inline void esp_log_level_set(const char *, esp_log_level_t) {}
+
 #endif

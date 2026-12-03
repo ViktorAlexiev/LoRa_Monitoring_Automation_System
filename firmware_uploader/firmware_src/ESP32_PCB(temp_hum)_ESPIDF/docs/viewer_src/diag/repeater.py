@@ -82,7 +82,7 @@ def build():
         "radio_transmit, channelActive (CAD)",
     ], "svc")
     D.box("DED", L0x, b["P4"].y + D.boxes["RAD"].h + 26, L0w, "DedupRing<6, 32>", [
-        "6 последни пакета, ≤ 32 B",
+        "6 последни пакета, ≤ 64 B",
         "сравнява цялото съдържание",
     ], "svc")
 

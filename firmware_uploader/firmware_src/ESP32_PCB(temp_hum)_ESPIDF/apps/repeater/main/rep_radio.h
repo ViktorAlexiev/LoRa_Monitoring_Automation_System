@@ -26,7 +26,7 @@
 #define FORWARD_BACKOFF_MAX_MS  50
 #define HB_JITTER_MAX_MS        1000
 #define DEDUP_BUFFER_SIZE       6
-#define DEDUP_MAX_LEN           32     // покрива всички пакети, минаващи през repeater-а
+#define DEDUP_MAX_LEN           64     // най-дългият пакет в протокола (state response с 10 консуматора)
 #define FWD_QUEUE_SIZE          4
 
 #define FWD_KIND_FRAME  1

@@ -44,6 +44,7 @@ struct GpioPin {
   bool intrEnabled = false;
   bool wakeEnabled = false;
   int wakeType = 0;
+  bool sleepKeeps = false;    // gpio_sleep_sel_dis: в лек сън пинът не се изключва
   bool held = false;          // gpio_hold_en: нивото е заключено, записите се игнорират
   int heldWrites = 0;         // колко записа са игнорирани заради заключването
   void (*isr)(void *) = nullptr;

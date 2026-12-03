@@ -45,6 +45,7 @@ void hal_gpio_output(int32_t pin, bool level) {
   gpio_set_level((gpio_num_t)pin, level ? 1 : 0);   // нивото се задава ПРЕДИ режимът да стане изход (без къс импулс)
   gpio_config(&io);
   gpio_set_level((gpio_num_t)pin, level ? 1 : 0);
+  gpio_sleep_sel_dis((gpio_num_t)pin);        // в лек сън пинът пази нивото си (иначе IDF го изключва)
 }
 
 void hal_gpio_write(int32_t pin, bool level) { gpio_set_level((gpio_num_t)pin, level ? 1 : 0); }
@@ -73,7 +74,11 @@ bool hal_irq_attach(int32_t pin, TaskHandle_t task) {
   if (gpio_config(&io) != ESP_OK) return false;
 
   // службата за GPIO прекъсвания е една на чип; повторно инсталиране връща INVALID_STATE - не е грешка
+  // RadioLib вече може да я е инсталирал: ESP-IDF печата грешка сам, затова логът на "gpio" се заглушава само тук
+  esp_log_level_t gpioLog = esp_log_level_get("gpio");
+  esp_log_level_set("gpio", ESP_LOG_NONE);
   esp_err_t e = gpio_install_isr_service(0);
+  esp_log_level_set("gpio", gpioLog);
   if (e != ESP_OK && e != ESP_ERR_INVALID_STATE) return false;
 
   IrqCtx *c = nullptr;
@@ -141,8 +146,8 @@ bool hal_task_wdt_start(uint32_t timeout_ms) {
   cfg.timeout_ms = timeout_ms;
   cfg.idle_core_mask = 0;
   cfg.trigger_panic = true;
-  esp_err_t e = esp_task_wdt_reconfigure(&cfg);
-  if (e == ESP_ERR_INVALID_STATE) e = esp_task_wdt_init(&cfg);      // още не е инициализиран (CONFIG_ESP_TASK_WDT_INIT=n)
+  esp_err_t e = esp_task_wdt_init(&cfg);                            // приложенията с този watchdog са с CONFIG_ESP_TASK_WDT_INIT=n
+  if (e == ESP_ERR_INVALID_STATE) e = esp_task_wdt_reconfigure(&cfg);   // вече е пуснат: само новите настройки
   if (e != ESP_OK) { ESP_LOGE(TAG, "Task watchdog не се настрои (%s) - няма защита от зависване", esp_err_to_name(e)); return false; }
   return true;
 }

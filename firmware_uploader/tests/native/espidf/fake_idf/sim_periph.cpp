@@ -272,6 +272,7 @@ esp_err_t gpio_set_level(gpio_num_t pin, uint32_t level) {
 
 int gpio_get_level(gpio_num_t pin) { return sim::gpio.read(pin); }
 
+esp_err_t gpio_sleep_sel_dis(gpio_num_t pin) { sim::gpio.pins[pin].sleepKeeps = true; return ESP_OK; }
 esp_err_t gpio_hold_en(gpio_num_t pin) { sim::gpio.pins[pin].held = true; return ESP_OK; }
 esp_err_t gpio_hold_dis(gpio_num_t pin) { sim::gpio.pins[pin].held = false; return ESP_OK; }
 void gpio_deep_sleep_hold_en(void) { sim::gpio.deepSleepHold = true; }

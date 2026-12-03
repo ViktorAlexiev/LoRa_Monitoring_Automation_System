@@ -59,8 +59,10 @@ inline void randomSeed(unsigned long) {}
 #define HIGH 1
 #define LOW 0
 inline void pinMode(int, int) {}
-inline void digitalWrite(int, int) {}
-inline int digitalRead(int) { return LOW; }
+// записаното ниво се помни (по подразбиране LOW): тестовете проверяват какво е превключено
+inline int *fakePinLevels() { static int levels[128] = {0}; return levels; }
+inline void digitalWrite(int pin, int v) { fakePinLevels()[pin & 127] = v; }
+inline int digitalRead(int pin) { return fakePinLevels()[pin & 127]; }
 #define A0 100 // достатъчно голямо, за да не се сблъска с цифровите пинове 0-13
 
 #endif

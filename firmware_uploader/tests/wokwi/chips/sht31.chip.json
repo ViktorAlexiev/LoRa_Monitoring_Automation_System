@@ -1,0 +1,1 @@
+{ "name": "SHT31", "author": "AgroMonitor", "pins": ["VCC", "GND", "SCL", "SDA"], "controls": [] }

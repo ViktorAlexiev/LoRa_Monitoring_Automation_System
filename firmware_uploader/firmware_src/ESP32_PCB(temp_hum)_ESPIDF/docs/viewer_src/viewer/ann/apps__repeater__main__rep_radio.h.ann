@@ -12,14 +12,14 @@
 26: `FORWARD_BACKOFF_MAX_MS` = 50: до 50 ms случайно забавяне преди препращане.
 27: `HB_JITTER_MAX_MS` = 1000: до 1 s случайно забавяне на heartbeat.
 28: `DEDUP_BUFFER_SIZE` = 6: колко пакета помни dedup.
-29: `DEDUP_MAX_LEN` = 32: най-дългият пакет в dedup; покрива всички пакети, минаващи през repeater-а.
+29: `DEDUP_MAX_LEN` = 64: най-дългият пакет в dedup; покрива всички пакети, минаващи през repeater-а.
 30: `FWD_QUEUE_SIZE` = 4: размер на опашката за препращане.
 32: `FWD_KIND_FRAME` = 1: елементът е кадър за препращане.
 33: `FWD_KIND_HB` = 2: елементът е heartbeat.
 35: `struct FwdItem {` елемент на опашката за препращане ([[struct]]).
 36: `uint8_t kind;` `FRAME` или `HB`.
 37: `uint8_t len;` дължина на пакета.
-38: `uint8_t buf[DEDUP_MAX_LEN];` съдържанието (до 32 байта).
+38: `uint8_t buf[DEDUP_MAX_LEN];` съдържанието (до 64 байта).
 39: `uint32_t sendAt;` по `hal_millis()`: не по-рано от този момент (backoff/jitter).
 40: затваря.
 42: `rep_radio_reset(cfg, fwdQ, radioMutex)`: подава конфигурацията, опашката и mutex-а и нулира състоянието (вика се от `app_main`).

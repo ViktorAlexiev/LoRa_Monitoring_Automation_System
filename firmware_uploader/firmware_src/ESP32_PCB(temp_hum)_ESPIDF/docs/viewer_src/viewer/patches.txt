@@ -66,10 +66,10 @@ apps/executor_wifi/main/ew_logic.cpp|2|`<inttypes.h>`: макросите `PRIu3
 apps/repeater/main/rep_radio.cpp|3|`<inttypes.h>`: макросите `PRIu32`, `PRId32`, `PRIX32`... - верният printf формат за 32-битови типове на конкретната платформа (на ESP32 `uint32_t` е `unsigned long`, затова не е `%u`).
 apps/config/main/app_main.cpp|10|`static int32_t consoleGetChar(void) { return getchar(); }` обвивка на `getchar()`: чете символ от конзолата; връща -1 (EOF), ако няма данни (конзолата не блокира). Връщаният тип е `int32_t` (-1 трябва да се побира със знак).
 components/agro_hal/include/agro_hal.h|69|`hal_fatal_restart(what)`: невъзстановима грешка при старт: логва `what`, изчаква 2 s и рестартира (виж `hal.cpp`). `__attribute__((noreturn))` казва на компилатора, че функцията никога не се връща към викащия. Виж: [[error-handling|Обработка на грешки]], [[fail-safe|Безопасно състояние при грешка]].
-components/agro_hal/hal.cpp|133|`void hal_fatal_restart(const char *what) {` започва функцията: `what` е кратко описание какво се е счупило (за лога). Вика се от `app_main` при неуспешно създаване на опашка/задача и при неуспешен старт на мрежата. Виж: [[fail-safe|Безопасно състояние при грешка]].
-components/agro_hal/hal.cpp|134|`ESP_LOGE(...)` логва причината като грешка; `%s` се замества с текста `what`.
-components/agro_hal/hal.cpp|135|`hal_delay_ms(2000)`: пауза 2 s (задачата отстъпва процесора). Оставя лога да излезе и пази от бърз безкраен цикъл на рестарти, ако грешката се повтаря всеки път.
-components/agro_hal/hal.cpp|136|`hal_restart();` рестартира чипа (`esp_restart`). Консуматорите на executor вече са изключени при старт, така че рестартът е в безопасното състояние.
+components/agro_hal/hal.cpp|138|`void hal_fatal_restart(const char *what) {` започва функцията: `what` е кратко описание какво се е счупило (за лога). Вика се от `app_main` при неуспешно създаване на опашка/задача и при неуспешен старт на мрежата. Виж: [[fail-safe|Безопасно състояние при грешка]].
+components/agro_hal/hal.cpp|139|`ESP_LOGE(...)` логва причината като грешка; `%s` се замества с текста `what`.
+components/agro_hal/hal.cpp|140|`hal_delay_ms(2000)`: пауза 2 s (задачата отстъпва процесора). Оставя лога да излезе и пази от бърз безкраен цикъл на рестарти, ако грешката се повтаря всеки път.
+components/agro_hal/hal.cpp|141|`hal_restart();` рестартира чипа (`esp_restart`). Консуматорите на executor вече са изключени при старт, така че рестартът е в безопасното състояние.
 components/agro_cfg/cfg_parse.cpp|62|`int32_t lo = hexVal(hex[i * 2 + 1]);` стойността на втората (долната) цифра на байта. Всяка променлива е в собствена декларация - не се слагат две с запетая ([[pointer]]).
 components/agro_net/include/mqtt_link.h|58|`bool mqtt_link_publish(topic, payload, len, qos, retain)`: записва съобщението за изпращане (НЕ блокира - вътрешно `esp_mqtt_client_enqueue`). `true` значи "прието", не "доставено". `qos` е `int32_t`.
 components/agro_net/mqtt_link.cpp|167|`esp_mqtt_client_enqueue(...)` записва съобщението в outbox на esp-mqtt и излиза веднага; самото изпращане става в задачата на esp-mqtt. Последният аргумент `true` = да се записват и QoS 0 съобщения. Предишното `esp_mqtt_client_publish` изпращаше в задачата на викащия и можеше да блокира до 10 s при полумъртъв сокет ([[timeouts|Всичко има таймаут]], [[blocking|Блокиране и чакане]]). Връща -1 при грешка и -2 при пълен outbox.
@@ -113,24 +113,24 @@ components/agro_hal/include/agro_hal.h|58|`HAL_STACK_PROBE()` е макрос, �
 components/agro_hal/include/agro_hal.h|59|`#else` - пробата е изключена...
 components/agro_hal/include/agro_hal.h|60|...и макросът е празен израз `((void)0)`: компилаторът го изхвърля (нулева цена).
 components/agro_hal/include/agro_hal.h|61|край на условието `#if AGRO_STACK_PROBE`.
-components/agro_hal/hal.cpp|54|`struct IrqCtx { uint8_t pin; TaskHandle_t task; };` контекст на прекъсване: кой пин (GPIO 0..48 се побира в 8 бита) и коя задача да се известява. Полетата на структурите са с най-малкия достатъчен тип. [[struct]]
-components/agro_hal/hal.cpp|56|`static uint8_t s_irqCount = 0;` колко от 4-те места са заети (8 бита стигат).
-components/agro_hal/hal.cpp|113|`#if AGRO_STACK_PROBE` - функцията съществува само при включена проба.
-components/agro_hal/hal.cpp|114|`hal_stack_probe()`: вика се от всяка задача на обиколка; логва само когато свободният стек е по-малък от най-малкия досега.
-components/agro_hal/hal.cpp|115|`tab[8]` - таблица (задача, най-малко свободно): до 8 задачи. `static` = живее през цялото време на програмата.
-components/agro_hal/hal.cpp|116|`portMUX_TYPE mux` - spinlock за критичната секция: таблицата се променя от задачи на двете ядра ([[spinlock|Spinlock и защита между две ядра]]).
-components/agro_hal/hal.cpp|117|`me` - дръжката на извикващата задача.
-components/agro_hal/hal.cpp|118|`uxTaskGetStackHighWaterMark(nullptr)` - най-малкото свободно място на стека на тази задача от старта (в байтове при ESP-IDF). Виж: [[uxTaskGetStackHighWaterMark]].
-components/agro_hal/hal.cpp|119|`report` - дали да се логва (решава се вътре в критичната секция, логът е извън нея: [[isr-forbidden|логовете не са за критични секции]]).
-components/agro_hal/hal.cpp|120|`portENTER_CRITICAL(&mux)` започва критична секция ([[critical-section|Критична секция]]).
-components/agro_hal/hal.cpp|121|търси запис за тази задача (или първия свободен).
-components/agro_hal/hal.cpp|122|намерен е запис на `me` или е свободно място.
-components/agro_hal/hal.cpp|123|ново място: записва задачата и започва от най-голямата стойност (`UINT32_MAX`), за да бъде първото измерване минимум.
-components/agro_hal/hal.cpp|124|ново най-малко -> запомня го и вдига `report`.
-components/agro_hal/hal.cpp|125|`break` - записът е обработен, цикълът свършва.
-components/agro_hal/hal.cpp|128|`portEXIT_CRITICAL(&mux)` - край на критичната секция.
-components/agro_hal/hal.cpp|129|ако е нов минимум, логва го: `pcTaskGetName(nullptr)` е името на задачата ("gw_cmd", "exec_radio"...), `PRIu32` е форматът на `uint32_t`.
-components/agro_hal/hal.cpp|131|край на условието `#if AGRO_STACK_PROBE`.
+components/agro_hal/hal.cpp|55|`struct IrqCtx { uint8_t pin; TaskHandle_t task; };` контекст на прекъсване: кой пин (GPIO 0..48 се побира в 8 бита) и коя задача да се известява. Полетата на структурите са с най-малкия достатъчен тип. [[struct]]
+components/agro_hal/hal.cpp|57|`static uint8_t s_irqCount = 0;` колко от 4-те места са заети (8 бита стигат).
+components/agro_hal/hal.cpp|118|`#if AGRO_STACK_PROBE` - функцията съществува само при включена проба.
+components/agro_hal/hal.cpp|119|`hal_stack_probe()`: вика се от всяка задача на обиколка; логва само когато свободният стек е по-малък от най-малкия досега.
+components/agro_hal/hal.cpp|120|`tab[8]` - таблица (задача, най-малко свободно): до 8 задачи. `static` = живее през цялото време на програмата.
+components/agro_hal/hal.cpp|121|`portMUX_TYPE mux` - spinlock за критичната секция: таблицата се променя от задачи на двете ядра ([[spinlock|Spinlock и защита между две ядра]]).
+components/agro_hal/hal.cpp|122|`me` - дръжката на извикващата задача.
+components/agro_hal/hal.cpp|123|`uxTaskGetStackHighWaterMark(nullptr)` - най-малкото свободно място на стека на тази задача от старта (в байтове при ESP-IDF). Виж: [[uxTaskGetStackHighWaterMark]].
+components/agro_hal/hal.cpp|124|`report` - дали да се логва (решава се вътре в критичната секция, логът е извън нея: [[isr-forbidden|логовете не са за критични секции]]).
+components/agro_hal/hal.cpp|125|`portENTER_CRITICAL(&mux)` започва критична секция ([[critical-section|Критична секция]]).
+components/agro_hal/hal.cpp|126|търси запис за тази задача (или първия свободен).
+components/agro_hal/hal.cpp|127|намерен е запис на `me` или е свободно място.
+components/agro_hal/hal.cpp|128|ново място: записва задачата и започва от най-голямата стойност (`UINT32_MAX`), за да бъде първото измерване минимум.
+components/agro_hal/hal.cpp|129|ново най-малко -> запомня го и вдига `report`.
+components/agro_hal/hal.cpp|130|`break` - записът е обработен, цикълът свършва.
+components/agro_hal/hal.cpp|133|`portEXIT_CRITICAL(&mux)` - край на критичната секция.
+components/agro_hal/hal.cpp|134|ако е нов минимум, логва го: `pcTaskGetName(nullptr)` е името на задачата ("gw_cmd", "exec_radio"...), `PRIu32` е форматът на `uint32_t`.
+components/agro_hal/hal.cpp|136|край на условието `#if AGRO_STACK_PROBE`.
 components/agro_core/include/json_util.h|85|`uint8_t depth_;` колко възела са на стека (най-много `JSON_MAX_DEPTH` = 8, затова 8 бита стигат).
 components/agro_core/json_util.cpp|63|коментар: възелът `c` вече е закачен към родителя си и се освобождава заедно с дървото в деструктора.
 components/agro_core/json_util.cpp|64|коментар: тук НЕ се трие - иначе би се освободил два пъти (use-after-free).
@@ -149,8 +149,8 @@ components/agro_core/include/protocol.h|90|третият символ тряб�
 components/agro_core/include/protocol.h|91|записва резултата.
 components/agro_core/include/protocol.h|92|`return true` - валиден байт.
 components/agro_radio/include/agro_radio.h|74|`bool radio_rx_pending(void);` дали в чипа чака непрочетен пакет (RxDone). Не започвай CAD/предаване и не сменяй честотата, докато не е прочетен: стартът на CAD и чистенето на флаговете го унищожават.
-components/agro_radio/agro_radio.cpp|136|`bool radio_rx_pending(void) {` проверка за непрочетен пакет. Виж: [[irq-lost-merged|Слепнали, загубени и фалшиви прекъсвания]].
-components/agro_radio/agro_radio.cpp|137|`radio.getIrqFlags() & RADIOLIB_SX126X_IRQ_RX_DONE` - флагът RxDone е вдигнат ([[bitmask|Маски: задаване, изчистване, проверка на бит]]); `!= 0` го превръща в `bool`.
+components/agro_radio/agro_radio.cpp|141|`bool radio_rx_pending(void) {` проверка за непрочетен пакет. Виж: [[irq-lost-merged|Слепнали, загубени и фалшиви прекъсвания]].
+components/agro_radio/agro_radio.cpp|142|`radio.getIrqFlags() & RADIOLIB_SX126X_IRQ_RX_DONE` - флагът RxDone е вдигнат ([[bitmask|Маски: задаване, изчистване, проверка на бит]]); `!= 0` го превръща в `bool`.
 apps/sensor/main/sensors_io.cpp|24|`uint8_t port;` I2C портът на канала (0 или 1). Полетата са с най-малкия достатъчен тип.
 apps/sensor/main/sensors_io.cpp|25|`uint8_t sda;` GPIO на SDA (0..48).
 apps/sensor/main/sensors_io.cpp|26|`uint8_t scl;` GPIO на SCL (0..48).
@@ -158,8 +158,8 @@ apps/repeater/main/rep_radio.h|61|`uint32_t rep_dedup_hits(void);` колко д
 apps/repeater/main/rep_radio.cpp|90|`if (len <= 0) return;` празен или невалиден пакет -> нищо.
 apps/repeater/main/rep_radio.cpp|91|коментар: пакет над границата не минава през repeater-а (сензорен 22 B, heartbeat 14 B).
 apps/repeater/main/rep_radio.cpp|92|коментар: отрязано копие би се препратило като повреден кадър и би хабило ефирно време - затова се изхвърля цял.
-apps/repeater/main/rep_radio.cpp|93|`if (len > DEDUP_MAX_LEN) {` пакетът е по-дълъг от границата (`DEDUP_MAX_LEN` = 32).
-apps/repeater/main/rep_radio.cpp|95|`return;` - не се препраща. Преди това пакетът се режеше до 32 B и се препращаше повреден.
+apps/repeater/main/rep_radio.cpp|93|`if (len > DEDUP_MAX_LEN) {` пакетът е по-дълъг от границата (`DEDUP_MAX_LEN` = 64).
+apps/repeater/main/rep_radio.cpp|95|`return;` - не се препраща. Преди това по-дълъг пакет се режеше и се препращаше повреден.
 apps/repeater/main/rep_radio.cpp|97|`int32_t i = len;` вече няма отрязване: пакетът е най-много `DEDUP_MAX_LEN` байта.
 apps/repeater/main/rep_radio.cpp|193|`if (radio_rx_pending()) {` в чипа чака непрочетен пакет: CAD или смяната на честотата би го унищожила.
 apps/repeater/main/rep_radio.cpp|194|коментар: rx задачата (по-висок приоритет) вече е събудена от DIO1 и чака mutex-а - щом го освободим, тя прочита пакета.

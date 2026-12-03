@@ -30,6 +30,11 @@ run "ceiling_counter (sensor)" test_ceiling_counter.exe "-I $SRC/sensor" \
 run "executor/queues" test_queues.exe "-I $SRC/executor" \
   test_queues.cpp fakelibs/arduino_mock.cpp $SRC/executor/queues.cpp
 
+run "executor/radio_io (отказ NACK и заявка за състояние)" test_executor_radio.exe "-I $SRC/executor" \
+  test_executor_radio.cpp fakelibs/arduino_mock.cpp fakelibs/eeprom_mock.cpp $SRC/executor/radio_io.cpp \
+  $SRC/executor/queues.cpp $SRC/executor/consumers.cpp $SRC/executor/crypto_common.cpp $SRC/executor/ceiling_counter.cpp \
+  $SRC/executor/channel_access.cpp $SRC/executor/radio_timing.cpp
+
 run "executor/consumers" test_consumers.exe "-I $SRC/executor" \
   test_consumers.cpp fakelibs/arduino_mock.cpp $SRC/executor/consumers.cpp
 
