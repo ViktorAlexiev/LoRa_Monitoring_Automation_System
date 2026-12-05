@@ -39,7 +39,7 @@ A = "apps/"
 M = [
     # ------------------------------------------------------------------ крипто / протокол
     ("crypto: типът не влиза в nonce", C + "agro_core/crypto_common.cpp", "nonce16[0] = typeId;", "nonce16[0] = 0;", "core"),
-    ("crypto: тагът се сравнява само по 3 байта", C + "agro_core/crypto_common.cpp", "for (int i = 0; i < CRYPTO_TAG_LEN; i++) diff", "for (int i = 0; i < CRYPTO_TAG_LEN - 1; i++) diff", "core"),
+    ("crypto: тагът се сравнява само по 3 байта", C + "agro_core/crypto_common.cpp", "for (int32_t i = 0; i < CRYPTO_TAG_LEN; i++) diff", "for (int32_t i = 0; i < CRYPTO_TAG_LEN - 1; i++) diff", "core"),
     ("crypto: nonce не е в MAC входа", C + "agro_core/crypto_common.cpp", "memcpy(macIn, nonce16, 16);", "memset(macIn, 0, 16);", "core"),
     ("crypto: counter в nonce не е big-endian", C + "agro_core/crypto_common.cpp", "nonce16[7]  = (uint8_t)(counter >> 24);", "nonce16[7]  = (uint8_t)(counter);", "core"),
     # ------------------------------------------------------------------ ceiling / nonce
@@ -54,16 +54,16 @@ M = [
     ("json: вложеността не се ограничава", C + "agro_core/json_util.cpp", "if (!depthOk(text, len, JSON_MAX_DEPTH)) return;", "", "core gateway"),
     ("json: скоби в низ се броят за вложеност", C + "agro_core/json_util.cpp", "    if (c == '\"') inStr = true;\n", "", "core"),
     ("json: ключовете без различаване на малки/главни", C + "agro_core/json_util.cpp", "cJSON_GetObjectItemCaseSensitive(obj, key)", "cJSON_GetObjectItem(obj, key)", "core"),
-    ("json: fixed2 без две десетични", C + "agro_core/json_util.cpp", "\"%s%ld.%02ld\"", "\"%s%ld.%ld\"", "core gateway"),
-    ("json: препълване на буфера не се докладва", C + "agro_core/json_util.cpp", "if (!cJSON_PrintPreallocated(root_, buf, (int)cap, 0)) { buf[0] = 0; return false; }", "cJSON_PrintPreallocated(root_, buf, (int)cap, 0);", "core"),
+    ("json: fixed2 без две десетични", C + "agro_core/json_util.cpp", "\"%s%\" PRId32 \".%02\" PRId32", "\"%s%\" PRId32 \".%\" PRId32", "core gateway"),
+    ("json: препълване на буфера не се докладва", C + "agro_core/json_util.cpp", "if (!cJSON_PrintPreallocated(root_, buf, (int32_t)cap, 0)) { buf[0] = 0; return false; }", "cJSON_PrintPreallocated(root_, buf, (int32_t)cap, 0);", "core"),
     ("json: JsonOut не освобождава дървото", C + "agro_core/json_util.cpp", "JsonOut::~JsonOut() { cJSON_Delete(root_); }", "JsonOut::~JsonOut() {}", "core"),
     ("json: JsonDoc не освобождава дървото", C + "agro_core/json_util.cpp", "JsonDoc::~JsonDoc() { cJSON_Delete(root_); }", "JsonDoc::~JsonDoc() {}", "core"),
     ("json: провал на памет се игнорира при печат", C + "agro_core/json_util.cpp", "if (!ok() || cap < 3 || depth_ != 0) return false;", "if (cap < 3) return false;", "core gateway"),
     ("cfg: не се валидира целият JSON", C + "agro_cfg/cfg_parse.cpp", "if (!doc.valid()) {", "if (false) {", "core"),
-    ("cfg: няма проверка на GPIO", C + "agro_cfg/cfg_parse.cpp", "if (!board_gpio_usable((int)pin)) {", "if (false) {", "core"),
+    ("cfg: няма проверка на GPIO", C + "agro_cfg/cfg_parse.cpp", "if (!board_gpio_usable((int32_t)pin)) {", "if (false) {", "core"),
     ("cfg: няма commit", C + "agro_cfg/cfg_parse.cpp", "ok &= s.commit();", "", "core"),
     ("cfg: неуспешен запис се потвърждава с ACK", C + "agro_cfg/cfg_parse.cpp", "if (!ok) { nack(reply, \"запис в NVS се провали\"); return; }", "", "core"),
-    ("cfg: мощността не се проверява за граници", C + "agro_cfg/cfg_parse.cpp", "parseSInt(txpStr, LORA_TX_POWER_MIN_DBM, LORA_TX_POWER_MAX_DBM, &txp)", "parseSInt(txpStr, -127, 127, &txp)", "core"),
+    ("cfg: мощността не се проверява за граници", C + "agro_cfg/cfg_parse.cpp", "parseSInt(txpStr, LORA_TX_POWER_MIN_DBM, LORA_TX_POWER_LIMIT_DBM, &txp)", "parseSInt(txpStr, -127, 127, &txp)", "core"),
     ("cfg: мощността не се пази със знак", C + "agro_cfg/cfg_parse.cpp", "s.setU8(\"txp\", (uint8_t)(int8_t)txp)", "s.setU8(\"txp\", (uint8_t)(txp < 0 ? 0 : txp))", "core"),
     ("dedup: дължината не се сравнява", C + "agro_core/include/dedup.h", "if (len_[i] == len && memcmp", "if (memcmp", "core"),
     ("hal: random извън обхвата", C + "agro_hal/hal.cpp", "esp_random() % max_excl", "esp_random() % (max_excl + 1)", "core"),
@@ -71,12 +71,12 @@ M = [
     ("consumers: няма проверка на използваем пин", C + "agro_core/consumers.cpp", "if (!board_gpio_usable(cs->pin[i])) {", "if (false) {", "executor"),
     # ------------------------------------------------------------------ времена на радиото / достъп до канала
     ("radio_timing: прозорец за сондиране по малък пакет", C + "agro_core/radio_timing.cpp", "return radioToaMs(RADIO_MAX_PAYLOAD_LEN); }", "return radioToaMs(RADIO_TELEMETRY_LEN); }", "core"),
-    ("radio_timing: LDRO не се включва на SF11/BW125", C + "agro_core/radio_timing.cpp", "return radioSymbolUs() > 16000UL;", "return radioSymbolUs() > 17000UL;", "radio"),
+    ("radio_timing: LDRO не се включва на SF11/BW125", C + "agro_core/radio_timing.cpp", "return radioSymbolUs() > UINT32_C(16000);", "return radioSymbolUs() > UINT32_C(17000);", "radio"),
     ("radio_timing: CAD таймаутът без запас от символи", C + "agro_core/radio_timing.cpp", "(uint32_t)(RADIO_CAD_SYMBOLS + 3) * radioSymbolUs()", "(uint32_t)(RADIO_CAD_SYMBOLS) * radioSymbolUs()", "core radio"),
     ("radio_timing: CAD символите са 4, а чипът прави 2", C + "agro_core/include/radio_timing.h", "#define RADIO_CAD_SYMBOLS       2", "#define RADIO_CAD_SYMBOLS       4", "radio"),
     ("channel_access: SKIP политиката предава", C + "agro_core/channel_access.cpp", "return ca->policy == CH_POLICY_TELEMETRY_FORCE ? CH_CLEAR : CH_GIVEUP;", "return CH_CLEAR;", "core"),
     # ------------------------------------------------------------------ радио слой (RadioLib през agro_radio)
-    ("radio: мощността не се ограничава до максимума", C + "agro_radio/agro_radio.cpp", "if (dbm > LORA_TX_POWER_MAX_DBM) return (int8_t)LORA_TX_POWER_MAX_DBM;", "", "radio"),
+    ("radio: мощността не се ограничава до максимума", C + "agro_radio/agro_radio.cpp", "if (dbm > LORA_TX_POWER_LIMIT_DBM) return (int8_t)LORA_TX_POWER_LIMIT_DBM;", "", "radio"),
     ("radio: мощността не се подава на чипа", C + "agro_radio/agro_radio.cpp", "cfg.power = power;", "cfg.power = 10;", "radio"),
     ("radio: ограничението по ток остава 60 mA", C + "agro_radio/agro_radio.cpp", "if (radio.setCurrentLimit(LORA_CURRENT_LIMIT_MA) != RADIOLIB_ERR_NONE)", "if (false)", "radio"),
     ("radio: грешен sync word", C + "agro_radio/agro_radio.cpp", "cfg.syncWord = LORA_SYNC_WORD;", "cfg.syncWord = 0x34;", "radio"),
@@ -91,20 +91,20 @@ M = [
     ("radio_read_packet: чете повече от буфера", C + "agro_radio/agro_radio.cpp", "radio.readData(buf, len < cap ? len : cap)", "radio.readData(buf, len)", "radio"),
     ("radio_read_packet: празен пакет оставя прекъсването", C + "agro_radio/agro_radio.cpp", "    radio.clearIrqFlags(RADIOLIB_SX126X_IRQ_ALL);          // DIO1 трябва да падне, иначе прекъсването се повтаря\n    return RADIO_RX_NONE;", "    return RADIO_RX_NONE;", "radio"),
     ("radio_transmit: прекъсването на DIO1 не се изключва", C + "agro_radio/agro_radio.cpp", "  hal_irq_disable(LORA_DIO1);                  // TX_DONE вдига DIO1; края на предаването го следим сами\n", "", "radio"),
-    ("radio_transmit: пакетът се пише без standby", C + "agro_radio/agro_radio.cpp", "  int st = radio.standby();\n  if (st == RADIOLIB_ERR_NONE) st = radio.startTransmit(buf, len);", "  int st = radio.startTransmit(buf, len);", "radio"),
+    ("radio_transmit: пакетът се пише без standby", C + "agro_radio/agro_radio.cpp", "  int16_t st = radio.standby();\n  if (st == RADIOLIB_ERR_NONE) st = radio.startTransmit(buf, len);", "  int16_t st = radio.startTransmit(buf, len);", "radio"),
     ("radio_transmit: няма срок за края на предаването", C + "agro_radio/agro_radio.cpp", "      if (hal_millis() - start > deadline) break;\n", "", "radio"),
-    ("radio_transmit: няма finishTransmit", C + "agro_radio/agro_radio.cpp", "  int fin = radio.finishTransmit();", "  int fin = RADIOLIB_ERR_NONE;", "radio"),
+    ("radio_transmit: няма finishTransmit", C + "agro_radio/agro_radio.cpp", "  int16_t fin = radio.finishTransmit();", "  int16_t fin = RADIOLIB_ERR_NONE;", "radio"),
     ("radio_transmit: дължина 256 се приема", C + "agro_radio/agro_radio.cpp", "if (buf == nullptr || len == 0 || len > 255) return false;", "if (buf == nullptr || len == 0) return false;", "radio"),
     ("channelActive: прекъсването на DIO1 не се изключва", C + "agro_radio/agro_radio.cpp", "  hal_irq_disable(LORA_DIO1);                  // CAD вдига DIO1", "  (void)0;                  // CAD вдига DIO1", "radio"),
     ("channelActive: флаговете не се чистят", C + "agro_radio/agro_radio.cpp", "  radio.clearIrqFlags(RADIOLIB_SX126X_IRQ_ALL);\n  if (!done) {", "  if (!done) {", "radio"),
     ("channelActive: резултатът е обърнат", C + "agro_radio/agro_radio.cpp", "return r == RADIOLIB_LORA_DETECTED;", "return r != RADIOLIB_LORA_DETECTED;", "radio"),
     ("channelActive: няма срок за CAD", C + "agro_radio/agro_radio.cpp", "    if (hal_millis() - start > timeoutMs) break;\n", "", "radio"),
-    ("channelActive: провал на CAD се смята за зает канал", C + "agro_radio/agro_radio.cpp", "считам канала за свободен\", st);\n    radio.standby();\n    return false;", "считам канала за свободен\", st);\n    radio.standby();\n    return true;", "radio"),
-    ("radio_set_frequency: без standby", C + "agro_radio/agro_radio.cpp", "  int st = radio.standby();                    // честотата се сменя в standby\n  if (st == RADIOLIB_ERR_NONE) st = radio.setFrequency((float)hz / 1.0e6f);", "  int st = radio.setFrequency((float)hz / 1.0e6f);", "radio"),
+    ("channelActive: провал на CAD се смята за зает канал", C + "agro_radio/agro_radio.cpp", "считам канала за свободен\", (int32_t)st);\n    radio.standby();\n    return false;", "считам канала за свободен\", (int32_t)st);\n    radio.standby();\n    return true;", "radio"),
+    ("radio_set_frequency: без standby", C + "agro_radio/agro_radio.cpp", "  int16_t st = radio.standby();                    // честотата се сменя в standby\n  if (st == RADIOLIB_ERR_NONE) st = radio.setFrequency((float)hz / 1.0e6f);", "  int16_t st = radio.setFrequency((float)hz / 1.0e6f);", "radio"),
     # ------------------------------------------------------------------ мрежа
-    ("wifi: power save е включен", C + "agro_net/wifi_link.cpp", "esp_wifi_set_ps(WIFI_PS_NONE);", "esp_wifi_set_ps(WIFI_PS_MIN_MODEM);", "net"),
+    ("wifi: power save е включен", C + "agro_net/wifi_link.cpp", "esp_wifi_set_ps(WIFI_PS_NONE)", "esp_wifi_set_ps(WIFI_PS_MIN_MODEM)", "net"),
     ("mqtt: clean session е изключена", C + "agro_net/mqtt_link.cpp", "mc.session.disable_clean_session = false;", "mc.session.disable_clean_session = true;", "net"),
-    ("mqtt: абонаментите не се подновяват", C + "agro_net/mqtt_link.cpp", "for (int i = 0; i < s_cfg.subCount; i++) esp_mqtt_client_subscribe", "for (int i = 0; i < 0; i++) esp_mqtt_client_subscribe", "net"),
+    ("mqtt: абонаментите не се подновяват", C + "agro_net/mqtt_link.cpp", "for (uint8_t i = 0; i < s_cfg.subCount; i++) esp_mqtt_client_subscribe", "for (uint8_t i = 0; i < 0; i++) esp_mqtt_client_subscribe", "net"),
     ("mqtt: publish без връзка отива в outbox", C + "agro_net/mqtt_link.cpp", "if (s_client == nullptr || !s_connected.load()) return false;", "if (s_client == nullptr) return false;", "net"),
     ("mqtt: темата не е NUL-терминирана", C + "agro_net/mqtt_link.cpp", "topic[ev->topic_len] = 0;", "", "net"),
     ("mqtt: няма рестарт при дълга липса на брокер", C + "agro_net/mqtt_link.cpp", "} else if ((uint32_t)(now - s_downSinceMs.load()) >= MQTT_RESTART_MS) {", "} else if (false) {", "net"),
@@ -133,14 +133,14 @@ M = [
     ("executor: мощността не се подава на радиото", A + "executor/main/exec_radio.cpp", "  p.txPowerDbm = s.cfg->txPowerDbm;\n", "  p.txPowerDbm = LORA_TX_POWER_DBM;\n", "executor"),
     ("executor: прекъсването не се връща след четене", A + "executor/main/exec_radio.cpp", "  hal_irq_rearm(LORA_DIO1);\n}\n\n// ---------------- Една обиколка", "}\n\n// ---------------- Една обиколка", "executor"),
     ("executor: автоматичният лек сън не е включен", A + "executor/main/app_main.cpp", "power_enable_auto_light_sleep(LORA_DIO1);", "", "executor"),
-    ("executor: радиото на ядро 0", A + "executor/main/app_main.cpp", "\"exec_radio\", 5120, nullptr, 6, &radioTask, 1)", "\"exec_radio\", 5120, nullptr, 6, &radioTask, 0)", "executor"),
+    ("executor: радиото закачено към ядро", A + "executor/main/app_main.cpp", "xTaskCreate(exec_radio_task, \"exec_radio\", 5120, nullptr, 6, &radioTask)", "xTaskCreatePinnedToCore(exec_radio_task, \"exec_radio\", 5120, nullptr, 6, &radioTask, 0)", "executor"),
     ("executor: опашката ACK не буди радиото", A + "executor/main/exec_cmd.cpp", "if (s_radioTask) xTaskNotifyGive(s_radioTask);", "", "executor"),
     # ------------------------------------------------------------------ repeater
-    ("repeater: предава на RX честотата", A + "repeater/main/rep_radio.cpp", "  radio_set_frequency((long)s_cfg->freqTxHz);    // изрично", "  radio_set_frequency((long)s_cfg->freqRxHz);    // изрично", "repeater"),
+    ("repeater: предава на RX честотата", A + "repeater/main/rep_radio.cpp", "  radio_set_frequency(s_cfg->freqTxHz);    // изрично", "  radio_set_frequency(s_cfg->freqRxHz);    // изрично", "repeater"),
     ("repeater: няма dedup", A + "repeater/main/rep_radio.cpp", "if (s_dedup.seen(buf, (uint8_t)i)) {", "if (false) {", "repeater"),
     ("repeater: HB с type на executor", A + "repeater/main/rep_radio.cpp", "CRYPTO_TYPE_REPEATER_HB", "CRYPTO_TYPE_EXEC_HB", "repeater"),
     ("repeater: няма rearm на прекъсването", A + "repeater/main/rep_radio.cpp", "  hal_irq_rearm(LORA_DIO1);                      // DIO1 пада", "  (void)0;                      // DIO1 пада", "repeater"),
-    ("repeater: рх задачата не е с по-висок приоритет", A + "repeater/main/app_main.cpp", "\"rep_rx\", 4096, nullptr, 6, nullptr, 1)", "\"rep_rx\", 4096, nullptr, 4, nullptr, 1)", "repeater"),
+    ("repeater: рх задачата не е с по-висок приоритет", A + "repeater/main/app_main.cpp", "\"rep_rx\", 4096, nullptr, 6, nullptr)", "\"rep_rx\", 4096, nullptr, 4, nullptr)", "repeater"),
     ("repeater: мощността не се чете от NVS", A + "repeater/main/rep_config.cpp", "c->txPowerDbm = (int8_t)s.getU8(\"txp\", (uint8_t)LORA_TX_POWER_DBM);", "", "repeater"),
     # ------------------------------------------------------------------ gateway
     ("gateway: няма dedup", A + "gateway/main/gw_radio.cpp", "if (s_dedup.seen(buf, (uint8_t)len)) {", "if (false) {", "gateway"),
@@ -157,7 +157,7 @@ M = [
     ("gateway: радио задачата не е абонирана за Task WDT", A + "gateway/main/gw_radio.cpp", "  esp_task_wdt_add(nullptr);", "  (void)0;", "gateway"),
     ("gateway: логиката не храни Task WDT", A + "gateway/main/gw_logic.cpp", "    esp_task_wdt_reset();                        // признак на живот към Task Watchdog\n", "", "gateway"),
     ("gateway: Task WDT без рестарт (само предупреждение)", A + "gateway/main/app_main.cpp", "  cfg.trigger_panic = true;", "  cfg.trigger_panic = false;", "gateway"),
-    ("gateway: Task WDT 300 s вместо 30 s", A + "gateway/main/app_main.cpp", "#define GW_TASK_WDT_TIMEOUT_MS 30000UL", "#define GW_TASK_WDT_TIMEOUT_MS 300000UL", "gateway"),
+    ("gateway: Task WDT 300 s вместо 30 s", A + "gateway/main/app_main.cpp", "#define GW_TASK_WDT_TIMEOUT_MS UINT32_C(30000)", "#define GW_TASK_WDT_TIMEOUT_MS UINT32_C(300000)", "gateway"),
     ("gateway: Task WDT не се настройва", A + "gateway/main/app_main.cpp", "  configureTaskWdt();\n", "", "gateway"),
     ("gateway: общ счетчик не е за всички пакети", A + "gateway/main/gw_logic.cpp", "if (!s_counterReady) { s_cmdCounter.begin(\"cmdceil\"); s_counterReady = true; }", "s_cmdCounter.begin(\"cmdceil\");", "gateway"),
     ("gateway: мощността не се чете от NVS", A + "gateway/main/gw_config.cpp", "c->txPowerDbm = (int8_t)s.getU8(\"txp\", (uint8_t)LORA_TX_POWER_DBM);", "", "gateway"),
@@ -182,11 +182,19 @@ M = [
     ("repeater: FORCE вместо PERSIST при препращане", A + "repeater/main/rep_radio.cpp", "CH_POLICY_TELEMETRY_SKIP : CH_POLICY_TELEMETRY_PERSIST", "CH_POLICY_TELEMETRY_SKIP : CH_POLICY_TELEMETRY_FORCE", "repeater"),
     ("executor: heartbeat без случайна начална фаза", A + "executor/main/exec_radio.cpp", "hal_random_range(HB_FIRST_MIN_MS, HB_INTERVAL_MS + 1)", "HB_INTERVAL_MS", "executor"),
     ("repeater: heartbeat без случайна начална фаза", A + "repeater/main/rep_radio.cpp", "hal_random_range(HB_FIRST_MIN_MS, HB_INTERVAL_MS + 1)", "HB_INTERVAL_MS", "repeater"),
-    ("executor: heartbeat таймерът не се пререгистрира", A + "executor/main/exec_radio.cpp", "  if (s_hbTimer) esp_timer_start_once(s_hbTimer, (uint64_t)HB_INTERVAL_MS * 1000ULL);\n}", "}", "executor"),
+    ("executor: heartbeat таймерът не се пререгистрира", A + "executor/main/exec_radio.cpp", "  if (s_hbTimer) esp_timer_start_once(s_hbTimer, (uint64_t)HB_INTERVAL_MS * UINT64_C(1000));\n}", "}", "executor"),
     ("radio_timing: слотът не е равен на стъпката", C + "agro_core/radio_timing.cpp", "uint32_t radioSlotMs()          { return radioCadStepMs(); }", "uint32_t radioSlotMs()          { return 1; }", "core"),
     ("radio_timing: ACK таймаутът без паузата на executor-а", C + "agro_core/radio_timing.cpp", "uint32_t base = radioToaMs(RADIO_CMD_WIRE_LEN) + RADIO_EXEC_ACK_DELAY_MS + radioToaMs(RADIO_ACK_WIRE_LEN);", "uint32_t base = radioToaMs(RADIO_CMD_WIRE_LEN) + radioToaMs(RADIO_ACK_WIRE_LEN);", "core"),
     ("channel_access: един слот за backoff", C + "agro_core/channel_access.cpp", "#define CH_BACKOFF_SLOTS 4", "#define CH_BACKOFF_SLOTS 1", "core"),
     ("executor_wifi: Last Will е с retain=0", C + "agro_net/mqtt_link.cpp", "mc.session.last_will.retain = 1;", "mc.session.last_will.retain = 0;", "executor_wifi net"),
+    # ------------------------------------------------------------------ лек сън, watchdog, дедупликация, кварц
+    ("поправка: изходите се изключват в лек сън", C + "agro_hal/hal.cpp", "  gpio_sleep_sel_dis((gpio_num_t)pin);", "", "core executor sensor"),
+    ("поправка: захранващите ключове се изключват в лек сън", C + "agro_hal/board_power.cpp", "  gpio_sleep_sel_dis(pin);", "", "core executor repeater sensor"),
+    ("поправка: NSS на радиото се изключва в лек сън", C + "agro_radio/agro_radio.cpp", "  gpio_sleep_sel_dis((gpio_num_t)LORA_NSS);\n", "", "radio executor repeater"),
+    ("поправка: RST на радиото се изключва в лек сън", C + "agro_radio/agro_radio.cpp", "  gpio_sleep_sel_dis((gpio_num_t)LORA_RST);\n", "", "radio executor repeater"),
+    ("поправка: Task WDT първо reconfigure, после init", C + "agro_hal/hal.cpp", "  esp_err_t e = esp_task_wdt_init(&cfg); ", "  esp_err_t e = esp_task_wdt_reconfigure(&cfg); if (e == ESP_ERR_INVALID_STATE) e = esp_task_wdt_init(&cfg); ", "core executor repeater"),
+    ("поправка: repeater dedup пак до 32 байта", A + "repeater/main/rep_radio.h", "#define DEDUP_MAX_LEN           64", "#define DEDUP_MAX_LEN           32", "repeater"),
+    ("поправка: зададено TCXO на модул с кварц", C + "agro_board/include/board_pins.h", "#define LORA_TCXO_VOLTAGE       0.0f", "#define LORA_TCXO_VOLTAGE       1.8f", "radio"),
 ]
 
 
@@ -202,10 +210,15 @@ def run_one(desc, rel, old, new, targets, tmp):
     wf = os.path.join(work, rel)
     io.open(wf, "w", encoding="utf8", newline="\n").write(text.replace(old, new, 1))
     env = dict(os.environ, FW=work.replace("\\", "/"), OUT=os.path.join(tmp, "out").replace("\\", "/"))
-    p = subprocess.run([BASH, "run_espidf.sh"] + targets.split(), cwd=HERE, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1500)
+    cmd = [BASH, "run_espidf.sh"] + targets.split()
+    if os.name == "posix":
+        cmd = ["timeout", "-s", "KILL", "900"] + cmd       # убива и зациклилия тест, не само bash
+    p = subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1500)
     out = p.stdout + p.stderr
     if p.returncode == 0:
         return "НЕ СЕ УЛАВЯ"
+    if p.returncode in (124, 137, -9):
+        return "УЛОВЕНА   (зависване: прекъснат след 900 s)"
     if "КОМПИЛАЦИЯТА" in out:
         return "КОМПИЛАЦИОННА ГРЕШКА (невалидна мутация)"
     first = [l.strip() for l in out.splitlines() if "[FAIL]" in l or "livelock" in l or "SIM:" in l]

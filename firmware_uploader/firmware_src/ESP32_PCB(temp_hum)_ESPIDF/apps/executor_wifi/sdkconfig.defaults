@@ -14,3 +14,5 @@ CONFIG_ESP_TASK_WDT_INIT=n
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 # оптимизация за размер (-Os): по-малък образ и по-малко буден процесор; по подразбиране ESP-IDF компилира с -Og (за отстраняване на грешки)
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+# задачата за събития (sys_evt): в нея Wi-Fi обработчикът пише лог и пуска MQTT; 2304 B по подразбиране са на ръба
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096

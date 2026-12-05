@@ -169,7 +169,7 @@ void gw_mqtt_on_message(const char *topic, const char *data, size_t len, void *)
   else if (strcmp(topic, TOPIC_STATE_REQ) == 0) m.type = GM_MQTT_STATE_REQ;
   else return;
   if (len > GW_MQTT_PAYLOAD_MAX) { ESP_LOGW(TAG, "[ERR] прекалено дълго MQTT съобщение (%" PRIu32 " B) на %s", (uint32_t)len, topic); return; }
-  memcpy(m.payload, data, len);
+  if (len) memcpy(m.payload, data, len);        // при празно съобщение указателят може да е NULL (memcpy от NULL е UB и при 0)
   m.payloadLen = (uint16_t)len;
   if (xQueueSend(s_gwInQ, &m, 0) != pdTRUE) ESP_LOGE(TAG, "[ERR] входната опашка е пълна, MQTT съобщение от %s е изгубено", topic);
 }

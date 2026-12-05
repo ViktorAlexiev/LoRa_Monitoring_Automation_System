@@ -24,6 +24,8 @@ typedef bool boolean;
 class FakeSerial {
 public:
   void begin(long) {}
+  int available() { return 0; }
+  int read() { return -1; }
   void print(const char *s) { fputs(s, stdout); }
   void print(char c) { putchar(c); }
   void print(int v, int base = 10) { if (base == 16) printf("%x", v); else printf("%d", v); }
