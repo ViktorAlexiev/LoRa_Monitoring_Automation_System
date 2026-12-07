@@ -6,8 +6,8 @@ LoRa Monitoring & Automation System
 сървър (Raspberry Pi), който взема решения за поливане и предоставя уеб dashboard за наблюдение и
 управление в реално време.
 
-Пълната техническа документация (протокол, схема на базата данни, каталог на грешките, admin
-панел) е в [`documentation/documentation.docx`](documentation/documentation.docx). Архитектурата
+Всички проблеми, които системата открива, са описани в
+[`documentation/Errors_Catalog.docx`](documentation/Errors_Catalog.docx). Архитектурата
 не е обвързана с конкретна индустрия — приложима е навсякъде, където трябва да се следят
 разпределени физически точки и да се управляват изпълнителни устройства от разстояние.
 
@@ -15,7 +15,7 @@ LoRa Monitoring & Automation System
 
 ```
 Sensor/Executor/Repeater (LoRa, батерия+соларно)
-          │  AES-128 + MAC + anti-replay
+          │  AES-128 + MAC
           ▼
      LoRa Gateway (TTGO)
           │  WiFi / MQTT
@@ -33,8 +33,8 @@ Sensor/Executor/Repeater (LoRa, батерия+соларно)
 - **`reconciler.py`** — единственият процес, който пише `current_state`/`desired_state`/командите;
   свежда разминаването между желано и текущо състояние към реалност през MQTT.
 - **`desired_state_setter.py`** — решава `desired_state` за зони в режим clock/threshold.
-- **`health_checker.py`** — само чете и пише в `zone_errors` (пълен каталог от грешки — виж
-  документацията).
+- **`health_checker.py`** — само чете и пише в `zone_errors` (пълен каталог — виж
+  [`documentation/Errors_Catalog.docx`](documentation/Errors_Catalog.docx)).
 - **`mqtt_bridge.py`** — пише единствено телеметрия (показания, heartbeat).
 
 Всеки скрипт пише само в собствените си колони/таблици — няма конфликти при паралелна работа.
@@ -48,7 +48,7 @@ Sensor/Executor/Repeater (LoRa, батерия+соларно)
 | [`firmware_uploader`](firmware_uploader) | Desktop инструмент (PyInstaller) за флашване на фърмуера и присвояване на module ID |
 | [`firmware_uploader/firmware_src`](firmware_uploader/firmware_src) | Firmware source (sensor / executor / repeater / gateway, Arduino) |
 | [`deploy`](deploy) | `docker-compose.yml` + инструкции за реален деплой на Raspberry Pi |
-| [`documentation`](documentation) | Пълна техническа документация (Word) |
+| [`documentation`](documentation) | Каталог на проблемите, приети рискове, ръководство за Firmware Uploader |
 
 ## Локално стартиране (dev, SQLite, без Docker)
 
@@ -118,7 +118,6 @@ avrdude, esptool — вече включени в репото) и `firmware_upl
 ## Известни открити точки (не са бъгове, а оставащ обхват)
 
 - HTTPS на dashboard-а и MQTT TLS — съзнателно отложени, чист LAN трафик засега.
-- Backup на базата (systemd timer + `mysqldump`) — описан концептуално в документацията, предстои
-  реална имплементация на обекта.
+- Backup на базата (systemd timer + `mysqldump`) — предстои реална имплементация на обекта.
 - MQTT ACL per-device, Pi OS hardening (fail2ban, unattended-upgrades) — виж
   [`deploy/README.md`](deploy/README.md), раздел "Сигурност".

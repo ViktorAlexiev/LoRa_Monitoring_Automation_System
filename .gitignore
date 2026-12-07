@@ -80,3 +80,8 @@ documentation/*.backup*.docx
 
 # local demo run (dev_tools/start_demo.sh): its database and logs
 web_dashboard/backend/dev_tools/.demo/
+
+# internal documents - kept locally, not published
+documentation/documentation.docx
+documentation/Firmware_Documentation.docx
+firmware_uploader/Firmware_Documentation.docx
