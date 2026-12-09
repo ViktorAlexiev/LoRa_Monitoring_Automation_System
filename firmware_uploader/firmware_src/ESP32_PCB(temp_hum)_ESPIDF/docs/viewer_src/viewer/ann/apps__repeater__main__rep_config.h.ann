@@ -5,14 +5,14 @@
 6: `protocol.h`: `MODULE_ID_LEN`, `CRYPTO_KEY_LEN`.
 8: коментар: честотите по подразбиране са резервен вариант, ако NVS е празен.
 9: `LORA_FREQ_RX_DEFAULT_HZ` = UINT32_C(434000000): приемната честота по подразбиране (434 MHz). `UINT32_C(...)` = константа точно 32-битова без знак.
-10: `LORA_FREQ_TX_DEFAULT_HZ` = UINT32_C(433000000): предавателната (433 MHz).
+10: `LORA_FREQ_TX_DEFAULT_HZ` = UINT32_C(433175000): предавателната (433.175 MHz).
 12: `struct RepConfig {` настройките на repeater-а ([[struct]]).
 13: `char id[MODULE_ID_LEN + 1];` ID (6 символа и нула).
 14: `uint32_t freqRxHz;` приемната честота: лентата на подателите (sensor-и и repeater-и от по-далечното ниво).
 15: `uint32_t freqTxHz;` предавателната: лентата по-близо до gateway-а.
 16: `uint8_t sf;`
 17: `uint32_t bwHz;`
-18: `txPowerDbm`: мощност от NVS `txp` (-9..12); по подразбиране `LORA_TX_POWER_DBM`; радиото я ограничава до модула и регулаторния таван (12 dBm за 433 MHz).
+18: `txPowerDbm`: мощност от NVS `txp` (-9..10); по подразбиране `LORA_TX_POWER_DBM`; радиото я ограничава до модула и регулаторния таван (12 dBm за 433 MHz).
 19: `uint8_t key[CRYPTO_KEY_LEN];` ключът.
 20: `bool hasKey;`
 21: `bool hasId;`

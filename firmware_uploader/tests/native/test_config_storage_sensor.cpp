@@ -28,7 +28,7 @@ TEST(sensor_load_config_default_freq_on_erased_eeprom) {
 
   loadConfigFromEeprom();
   ASSERT_EQ(LORA_FREQ_HZ, (uint32_t)LORA_FREQ_DEFAULT_HZ);
-  ASSERT_EQ((uint32_t)LORA_FREQ_DEFAULT_HZ, 433000000UL); // документира конкретната стойност след поправката (433, не 434)
+  ASSERT_EQ((uint32_t)LORA_FREQ_DEFAULT_HZ, 433175000UL); // документира конкретната стойност след поправката (433, не 434)
 }
 
 TEST(sensor_load_config_freq_zero_falls_back) {

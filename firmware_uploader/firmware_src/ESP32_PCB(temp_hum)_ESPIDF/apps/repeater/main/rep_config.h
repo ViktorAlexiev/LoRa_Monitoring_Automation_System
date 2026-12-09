@@ -7,7 +7,7 @@
 
 // Default честоти - fallback ако NVS е празен
 #define LORA_FREQ_RX_DEFAULT_HZ  UINT32_C(434000000)
-#define LORA_FREQ_TX_DEFAULT_HZ  UINT32_C(433000000)
+#define LORA_FREQ_TX_DEFAULT_HZ  UINT32_C(433175000)
 
 struct RepConfig {
   char id[MODULE_ID_LEN + 1];
@@ -15,7 +15,7 @@ struct RepConfig {
   uint32_t freqTxHz;     // лентата по-близо до Gateway
   uint8_t sf;
   uint32_t bwHz;
-  int8_t txPowerDbm;     // NVS "txp" (-9..12), по подразбиране LORA_TX_POWER_DBM; радиото го ограничава до модула и регулатора (12 dBm за 433 MHz)
+  int8_t txPowerDbm;     // NVS "txp" (-9..10), по подразбиране LORA_TX_POWER_DBM; радиото го ограничава до модула и регулатора (12 dBm за 433 MHz)
   uint8_t key[CRYPTO_KEY_LEN];
   bool hasKey;
   bool hasId;

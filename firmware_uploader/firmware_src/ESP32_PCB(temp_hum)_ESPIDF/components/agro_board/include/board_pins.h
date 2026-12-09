@@ -45,9 +45,9 @@
 #define LORA_TX_POWER_MIN_DBM   (-9)
 #define LORA_TX_POWER_MAX_DBM   22
 // РЕГУЛАТОРЕН таван за 433.05-434.79 MHz: 10 mW ERP (запис 44b в техническото приложение на решение 2006/771/EC) = 10 dBm ERP
-// = ~12 dBm EIRP. При антена 0 dBi и без загуби в кабела това са ~12 dBm на изхода на радиото; усилването на антената се
-// изважда от тази стойност. Никоя настройка не може да го надвиши. (Duty cycle 10% тук не се налага - виж бележките.)
-#define LORA_TX_POWER_REG_MAX_DBM   12
+// = ~12.15 dBm EIRP. Антената TX433-FPC-3208 е 2 dBi: 12.15 - 2 = 10.15 dBm на изхода на радиото. При друга антена нейното
+// усилване се изважда от 12.15. Никоя настройка не може да надвиши тавана. (Duty cycle 10% тук не се налага - виж бележките.)
+#define LORA_TX_POWER_REG_MAX_DBM   10
 #define LORA_TX_POWER_LIMIT_DBM  ((LORA_TX_POWER_MAX_DBM) < (LORA_TX_POWER_REG_MAX_DBM) ? (LORA_TX_POWER_MAX_DBM) : (LORA_TX_POWER_REG_MAX_DBM))
 // Ограничение по тока (OCP). Библиотеката го оставя на 60 mA, което е малко за мощност над около +14 dBm на SX1262
 // (PA тегли ~120 mA при +22 dBm); Semtech по подразбиране задава 140 mA за SX1262.

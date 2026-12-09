@@ -379,7 +379,7 @@ STEST(defaults_are_used_for_missing_or_invalid_radio_fields) {
   Cycle c = runCycle();
   ASSERT_TRUE(c.slept);
   ASSERT_EQ((int)sim::airLog.size(), 1);
-  ASSERT_LE(std::labs(sim::airLog[0].freqHz - 433000000L), 61L);   // default 433 MHz
+  ASSERT_LE(std::labs(sim::airLog[0].freqHz - 433175000L), 61L);   // default 433.175 MHz
   ASSERT_EQ(sim::airLog[0].sf, 7);
   ASSERT_EQ((int)sim::airLog[0].bwHz, 125000);
 }

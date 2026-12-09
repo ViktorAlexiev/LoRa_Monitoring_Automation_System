@@ -38,7 +38,7 @@ TEST(repeater_rx_and_tx_defaults_independent) {
 TEST(repeater_rx_default_is_434_tx_default_is_433) {
   // документираща инварианта - RX (от Sensor) и TX (към Gateway) НЕ трябва да се бъркат
   ASSERT_EQ((uint32_t)LORA_FREQ_RX_DEFAULT_HZ, 434000000UL);
-  ASSERT_EQ((uint32_t)LORA_FREQ_TX_DEFAULT_HZ, 433000000UL);
+  ASSERT_EQ((uint32_t)LORA_FREQ_TX_DEFAULT_HZ, 433175000UL);
 }
 
 

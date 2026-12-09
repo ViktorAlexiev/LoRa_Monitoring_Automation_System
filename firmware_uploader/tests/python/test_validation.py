@@ -245,10 +245,14 @@ class TestWifiMqtt(unittest.TestCase):
 
 
 class TestLoraFrequency(unittest.TestCase):
-    def test_433_valid(self):
-        ok, mhz, msg = v.validate_lora_frequency_mhz("433")
+    def test_default_frequency_valid(self):
+        ok, mhz, msg = v.validate_lora_frequency_mhz("433.175")
         self.assertTrue(ok, msg)
-        self.assertAlmostEqual(mhz, 433.0)
+        self.assertAlmostEqual(mhz, 433.175)
+
+    def test_433_below_eu_band_rejected(self):
+        ok, mhz, msg = v.validate_lora_frequency_mhz("433")  # долна граница е 433.05
+        self.assertFalse(ok)
 
     def test_434_valid(self):
         ok, mhz, msg = v.validate_lora_frequency_mhz("434")
@@ -276,10 +280,8 @@ class TestLoraFrequency(unittest.TestCase):
         ok, mhz, msg = v.validate_lora_frequency_mhz("868")
         self.assertTrue(ok, msg)
 
-    def test_boundary_433_exact_valid(self):
-        ok, mhz, msg = v.validate_lora_frequency_mhz("433.00"[:6])  # "433.0"
-        # LORA_FREQ_PATTERN изисква 1-3 цифри след точката - "433.0" е валиден формат
-        ok, mhz, msg = v.validate_lora_frequency_mhz("433.0")
+    def test_lower_boundary_valid(self):
+        ok, mhz, msg = v.validate_lora_frequency_mhz("433.05")
         self.assertTrue(ok, msg)
 
     def test_just_above_upper_eu433_band_rejected(self):
@@ -322,9 +324,9 @@ class TestLanes(unittest.TestCase):
         self.assertEqual(v.parse_extra_lanes(" 434.5 , ,433.5"), ["434.5", "433.5"])
 
     def test_valid_two_lanes(self):
-        ok, lanes, msg = v.validate_lora_lanes(["433", "434"], 125000)
+        ok, lanes, msg = v.validate_lora_lanes(["433.175", "434"], 125000)
         self.assertTrue(ok, msg)
-        self.assertEqual(lanes, [433.0, 434.0])
+        self.assertEqual(lanes, [433.175, 434.0])
 
     def test_less_than_two_rejected(self):
         self.assertFalse(v.validate_lora_lanes(["433"], 125000)[0])

@@ -3,7 +3,7 @@
 
   Python програмата (Firmware Uploader) праща по серийния порт ред:
 
-      CFG:{"id":"CS001","freq":"433000000","freq_tx":"433500000","sf":"7","bw":"125000",
+      CFG:{"id":"CS001","freq":"433175000","freq_tx":"433500000","sf":"7","bw":"125000",
            "key":"<32 hex>",
            "consumers":[{"id":"V01","pin":"25"},{"id":"P01","pin":"26"}],
            "net":"1","wifi_ssid":"MyNet","wifi_password":"secret",

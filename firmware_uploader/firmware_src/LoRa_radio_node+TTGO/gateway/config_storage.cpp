@@ -10,7 +10,7 @@ char MQTT_USER_BUF[MQTT_USER_LEN + 1];
 char MQTT_PASSWORD_BUF[MQTT_PASSWORD_LEN + 1];
 uint8_t  LORA_SF = RADIO_SF_DEFAULT;
 uint32_t LORA_BW_HZ = RADIO_BW_DEFAULT_HZ;
-uint32_t LORA_FREQ_HZ = 433000000UL;   // default, презаписва се от NVS в loadConfigFromNvs()
+uint32_t LORA_FREQ_HZ = 433175000UL;   // default, презаписва се от NVS в loadConfigFromNvs()
 uint8_t NETWORK_KEY[CRYPTO_KEY_LEN];
 
 #define CMD_CEILING_COMMIT_INTERVAL 100UL

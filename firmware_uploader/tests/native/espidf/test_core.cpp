@@ -1026,10 +1026,10 @@ STEST(cfg_line_buffer_assembles_lines_trims_and_survives_overflow) {
 }
 
 STEST(cfg_tx_power_is_optional_signed_range_checked_and_stored_as_a_signed_byte) {
-  // липсва -> нищо не се записва (устройствата ползват 12 dBm)
+  // липсва -> нищо не се записва (устройствата ползват 10 dBm)
   ASSERT_TRUE(cfg("{\"id\":\"E1\"}").ack);
   ASSERT_FALSE(sim::nvs.has("txp"));
-  // допустимо е до регулаторния таван (12 dBm за 433 MHz), не до максимума на чипа (22 dBm)
+  // допустимо е до регулаторния таван (10 dBm за 433 MHz с антена 2 dBi), не до максимума на чипа (22 dBm)
   for (int d = LORA_TX_POWER_MIN_DBM; d <= LORA_TX_POWER_LIMIT_DBM; d++) {
     ASSERT_TRUE(cfg("{\"id\":\"E1\",\"txp\":\"" + std::to_string(d) + "\"}").ack);
     ASSERT_EQ((int)(int8_t)(uint8_t)sim::nvs.num("txp"), d);          // със знак, обратимо

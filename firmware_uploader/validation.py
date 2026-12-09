@@ -180,9 +180,9 @@ def validate_mqtt_password(value):
 # да се въведе "433.5" без точката.
 LORA_FREQ_PATTERN = re.compile(r'^\d{2,3}(\.\d{1,3})?$')
 
-# EU LoRa ISM диапазони, в MHz (433.00 вместо official 433.05, за да не отреже 433 - default-а на приложението)
+# EU LoRa ISM диапазони, в MHz (проверява се средната честота; при BW 125 kHz остави поне 0.0625 MHz от ръба)
 LORA_EU_BANDS_MHZ = (
-    (433.00, 434.79),   # EU433
+    (433.05, 434.79),   # EU433
     (863.00, 870.00),   # EU868
 )
 

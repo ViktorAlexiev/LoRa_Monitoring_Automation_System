@@ -1424,7 +1424,7 @@ class SettingsFrame(ttk.Frame):
                                "125 kHz). Нисък SF = по-бързо и по-малко ефирно време; висок SF = по-голям обхват."),
                   foreground="#57544C", wraplength=550, justify="left").pack(anchor="w", padx=5, pady=(5, 0))
 
-        ttk.Label(self, text=("EU LoRa диапазони: 433-434.79 MHz или 863-870 MHz. За междинна честота "
+        ttk.Label(self, text=("EU LoRa диапазони: 433.05-434.79 MHz или 863-870 MHz. За междинна честота "
                                "ползвай десетична точка (напр. 433.5), не слепени цифри (напр. 4335)."),
                   foreground="#57544C", wraplength=550, justify="left").pack(anchor="w", padx=5)
 
@@ -1456,7 +1456,7 @@ class SettingsFrame(ttk.Frame):
 
         lora = self.app.cfg["lora"]
         prev = {
-            "gw": lora.get("freq_gateway_mhz", "433"),
+            "gw": lora.get("freq_gateway_mhz", "433.175"),
             "rp": lora.get("freq_repeater_mhz", "434"),
             "extra": lora.get("extra_lanes_mhz", ""),
             "sf": lora.get("sf", "7"),

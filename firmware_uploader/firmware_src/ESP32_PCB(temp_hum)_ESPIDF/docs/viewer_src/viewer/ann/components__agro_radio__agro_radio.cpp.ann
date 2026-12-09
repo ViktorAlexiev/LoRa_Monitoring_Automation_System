@@ -35,7 +35,7 @@
 45: `int8_t power = radio_clamp_tx_power(p->txPowerDbm);` ограничената мощност.
 46: ако исканата мощност е била ограничена, записва предупреждение с двете стойности.
 48: `ConfigLoRa_t cfg;` структура на RadioLib с настройките на LoRa модема.
-49: `cfg.frequency = (float)p->freqHz / 1.0e6f;` честотата в MHz (RadioLib очаква MHz като `float`): `433000000 / 1e6 = 433.0`.
+49: `cfg.frequency = (float)p->freqHz / 1.0e6f;` честотата в MHz (RadioLib очаква MHz като `float`): `433175000 / 1e6 = 433.175`.
 50: `cfg.bandwidth = (float)radioBw() / 1000.0f;` ширината в kHz (125.0).
 51: `cfg.spreadingFactor = radioSf();` текущият SF.
 52: `cfg.codingRate = radioCrDenom();` знаменателят 5..8 (4/5..4/8), както иска RadioLib.
